@@ -774,3 +774,30 @@ html{scroll-behavior:smooth}
 .лента-точка[aria-selected="true"]{background:var(--accent);width:26px;border-radius:6px}
 @media (max-width:640px){.лента-окно{--w:min(300px,76vw)}.лента-карточка{padding:18px}.лента-карточка h2{font-size:1.1rem}.лента-карточка .лента-текст>p:not(.лента-метка){display:none}.лента-карточка .лента-метка{margin-bottom:4px}.лента-карточка h2{margin-bottom:12px}}
 @media (prefers-reduced-motion:reduce){.лента-карточка{transition:none}}
+
+/* форум */
+.форум-разделы{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.форум-раздел{padding:7px 14px;border:1px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;font-size:.95rem}
+.форум-раздел:hover{color:var(--ink);background:var(--bg-soft)}
+.форум-раздел.выбран{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.форум-шапка{display:flex;align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap}
+.форум-темы{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.форум-тема{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.форум-тема:last-child{border-bottom:0}
+.форум-заголовок{font-weight:650;text-decoration:none;color:var(--ink)}
+.форум-заголовок:hover{color:var(--accent)}
+.форум-мелко{font-size:.88rem}
+.форум-ответы{white-space:nowrap;font-size:.92rem}
+.форум-назад{display:inline-block;margin-bottom:8px;text-decoration:none}
+.форум-тема-название{margin:0 0 4px}
+.форум-управление{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.форум-сообщение{padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg-soft);margin:12px 0}
+.форум-сообщение.первое{border-color:var(--accent)}
+.форум-сообщение-шапка{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.форум-текст{white-space:pre-wrap;overflow-wrap:anywhere}
+.форум-удалить{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:.88rem}
+.форум-удалить:hover{color:#e5484d}
+.форум-форма{display:grid;gap:12px;margin:18px 0;max-width:46rem}
+.форум-форма input,.форум-форма textarea,.форум-форма select{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.форум-кнопки{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:640px){.форум-тема{flex-direction:column;align-items:flex-start;gap:6px}}
