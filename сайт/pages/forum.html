@@ -1,9 +1,19 @@
 <div class="wrap page forum" id="форум">
-  <h1>Форум</h1>
-  <p class="tagline">Здесь можно задать вопрос, показать свой проект и предложить идею для языка. Читать можно всем, писать — после входа в аккаунт.</p>
+  <div class="форум-верх">
+    <h1>Форум</h1>
+    <p class="muted">Вопросы, проекты и идеи. Читать можно всем, писать — после входа в аккаунт.</p>
+  </div>
   <noscript><p>Для форума нужен включённый JavaScript.</p></noscript>
-  <nav class="форум-разделы" id="форум-разделы" aria-label="Разделы форума"></nav>
-  <div id="форум-тело"></div>
+  <div class="форум-окно" id="форум-окно">
+    <aside class="форум-лево" aria-label="Темы форума">
+      <div class="форум-лево-шапка">
+        <select id="форум-раздел" aria-label="Раздел"></select>
+        <button type="button" class="button small" id="форум-новая">Новая тема</button>
+      </div>
+      <ul class="форум-список" id="форум-список"></ul>
+    </aside>
+    <section class="форум-право" id="форум-чат" aria-live="polite"></section>
+  </div>
   <p id="форум-сообщение" class="акк-сообщение" role="status"></p>
 </div>
 <script src="/статика/форум.js" defer></script>

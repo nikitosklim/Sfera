@@ -775,29 +775,63 @@ html{scroll-behavior:smooth}
 @media (max-width:640px){.лента-окно{--w:min(300px,76vw)}.лента-карточка{padding:18px}.лента-карточка h2{font-size:1.1rem}.лента-карточка .лента-текст>p:not(.лента-метка){display:none}.лента-карточка .лента-метка{margin-bottom:4px}.лента-карточка h2{margin-bottom:12px}}
 @media (prefers-reduced-motion:reduce){.лента-карточка{transition:none}}
 
-/* форум */
-.форум-разделы{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
-.форум-раздел{padding:7px 14px;border:1px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;font-size:.95rem}
-.форум-раздел:hover{color:var(--ink);background:var(--bg-soft)}
-.форум-раздел.выбран{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.форум-шапка{display:flex;align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap}
-.форум-темы{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.форум-тема{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line)}
-.форум-тема:last-child{border-bottom:0}
-.форум-заголовок{font-weight:650;text-decoration:none;color:var(--ink)}
-.форум-заголовок:hover{color:var(--accent)}
-.форум-мелко{font-size:.88rem}
-.форум-ответы{white-space:nowrap;font-size:.92rem}
-.форум-назад{display:inline-block;margin-bottom:8px;text-decoration:none}
-.форум-тема-название{margin:0 0 4px}
-.форум-управление{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.форум-сообщение{padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg-soft);margin:12px 0}
-.форум-сообщение.первое{border-color:var(--accent)}
-.форум-сообщение-шапка{display:flex;align-items:center;gap:4px;margin-bottom:8px}
-.форум-текст{white-space:pre-wrap;overflow-wrap:anywhere}
-.форум-удалить{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:.88rem}
+/* форум: слева темы, справа переписка */
+.форум-верх{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+.форум-верх h1{margin:0;font-size:1.9rem}
+.форум-верх p{margin:0}
+.форум-окно{display:grid;grid-template-columns:320px 1fr;height:clamp(520px,calc(100vh - 230px),780px);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.форум-лево{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg-soft)}
+.форум-лево-шапка{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+.форум-лево-шапка select{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:.95rem}
+.форум-список{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
+.форум-пусто{padding:16px 10px;font-size:.95rem}
+.форум-строка{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;text-decoration:none;color:var(--ink)}
+.форум-строка:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.форум-строка.выбрана{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.форум-значок{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.95rem}
+.форум-строка-текст{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.3}
+.форум-строка-название{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.форум-строка-мелко{font-size:.82rem}
+.форум-строка-время{flex:none;font-size:.8rem;align-self:flex-start;margin-top:2px}
+.форум-право{display:flex;flex-direction:column;min-width:0;min-height:0}
+.форум-пусто-чат{margin:auto;padding:24px;text-align:center;color:var(--muted)}
+.форум-назад{display:none;text-decoration:none;font-size:.95rem;white-space:nowrap}
+.форум-чат-шапка{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.форум-чат-название{flex:1;min-width:0}
+.форум-чат-название h2{margin:0;padding:0;border:0;font-size:1.15rem;line-height:1.3;overflow-wrap:anywhere}
+.форум-чат-название span{font-size:.85rem}
+.форум-чат-действия{display:flex;gap:14px;flex:none}
+.форум-ссылка-кнопка{background:none;border:0;padding:0;font:inherit;font-size:.9rem;color:var(--accent);cursor:pointer}
+.форум-ссылка-кнопка.опасно{color:#e5484d}
+.форум-лента{flex:1;overflow-y:auto;padding:14px 18px;min-height:0}
+.форум-сообщение{display:flex;gap:12px;padding:8px 0}
+.форум-сообщение-тело{min-width:0;max-width:44rem}
+.форум-сообщение-шапка{display:flex;align-items:baseline;gap:10px;font-size:.9rem}
+.форум-сообщение-шапка span{font-size:.8rem}
+.форум-текст{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.форум-удалить{margin-left:4px;background:none;border:0;padding:0;font:inherit;font-size:.8rem;color:var(--muted);cursor:pointer;opacity:0}
+.форум-сообщение:hover .форум-удалить,.форум-удалить:focus-visible{opacity:1}
 .форум-удалить:hover{color:#e5484d}
-.форум-форма{display:grid;gap:12px;margin:18px 0;max-width:46rem}
+.форум-ввод{padding:12px 18px;border-top:1px solid var(--line)}
+.форум-ввод p{margin:0}
+.форум-ответ{display:flex;gap:10px;align-items:flex-end}
+.форум-ответ textarea{flex:1;resize:none;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg-soft);color:var(--ink);font:inherit;line-height:1.4}
+.форум-форма{display:grid;gap:12px;padding:18px;align-content:start;overflow-y:auto}
+.форум-форма h2{margin:0}
 .форум-форма input,.форум-форма textarea,.форум-форма select{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
-.форум-кнопки{display:flex;gap:10px;flex-wrap:wrap}
-@media (max-width:640px){.форум-тема{flex-direction:column;align-items:flex-start;gap:6px}}
+.форум-форма .button{justify-self:start}
+@media (max-width:760px){
+  .форум-верх p{display:none}
+  .форум-верх h1{font-size:1.5rem}
+  .форум-окно{grid-template-columns:1fr;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:420px}
+  .форум-чат-шапка{flex-wrap:wrap;gap:4px 12px;padding:10px 14px}
+  .форум-чат-название{flex-basis:100%;order:3}
+  .форум-чат-действия{order:2;margin-left:auto}
+  .форум-лента{padding:10px 14px}
+  .форум-ввод{padding:10px 14px}
+  .форум-право{display:none}
+  .форум-окно.открыт-чат .форум-лево{display:none}
+  .форум-окно.открыт-чат .форум-право{display:flex}
+  .форум-назад{display:inline-block}
+  .форум-удалить{opacity:1}
+}
