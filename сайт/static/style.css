@@ -772,5 +772,5 @@ html{scroll-behavior:smooth}
 .лента-точки{display:flex;gap:8px}
 .лента-точка{width:10px;height:10px;padding:0;border-radius:50%;border:0;background:var(--line);cursor:pointer}
 .лента-точка[aria-selected="true"]{background:var(--accent);width:26px;border-radius:6px}
-@media (max-width:640px){.лента-карточка{padding:18px}.лента-карточка h2{font-size:1.05rem}}
+@media (max-width:640px){.лента-окно{--w:min(300px,76vw)}.лента-карточка{padding:18px}.лента-карточка h2{font-size:1.1rem}.лента-карточка .лента-текст>p:not(.лента-метка){display:none}.лента-карточка .лента-метка{margin-bottom:4px}.лента-карточка h2{margin-bottom:12px}}
 @media (prefers-reduced-motion:reduce){.лента-карточка{transition:none}}
