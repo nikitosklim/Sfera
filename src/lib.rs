@@ -34,5 +34,7 @@ pub mod semantic;
 pub mod перечисления;
 #[path = "литералы.rs"]
 pub mod литералы;
+#[path = "склонения.rs"]
+pub mod склонения;
 #[path = "подсказки.rs"]
 pub mod подсказки;
