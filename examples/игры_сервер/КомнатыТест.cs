@@ -16,12 +16,13 @@ public class КомнатыТест : MonoBehaviour
     public string Комната = "проба";
 
     КомнатыСеть сеть;
-    string имя = "игрок" + UnityEngine.Random.Range(100, 999);
+    string имя; // задаётся в Start: Юнити запрещает Random.Range в инициализаторе поля
     readonly List<string> журнал = new List<string>();
     readonly Dictionary<string, Transform> чужие = new Dictionary<string, Transform>();
     Transform мой;
     float следующая;
     string состояние = "подключаемся…";
+    bool вошли; // свою позицию шлём только после входа в комнату, иначе сервер ответит «сначала войдите в комнату»
 
     void Журнал(string с)
     {
@@ -39,6 +40,7 @@ public class КомнатыТест : MonoBehaviour
 
     async void Start()
     {
+        имя = "игрок" + UnityEngine.Random.Range(100, 999);
         мой = Кубик(Color.green);
         сеть = new КомнатыСеть();
         сеть.ВКомнате += кто => Журнал("в комнате: " + (кто.Length == 0 ? "никого" : string.Join(", ", кто)));
@@ -60,6 +62,7 @@ public class КомнатыТест : MonoBehaviour
             await сеть.Подключиться(Адрес, Порт);
             состояние = "подключены, имя " + имя;
             await сеть.Войти(Комната, имя);
+            вошли = true;
         }
         catch (Exception e) { состояние = "не удалось подключиться"; Журнал(e.Message); }
     }
@@ -70,7 +73,7 @@ public class КомнатыТест : MonoBehaviour
         сеть.Обработать();
         float t = Time.time;
         мой.position = new Vector3(Mathf.Cos(t) * 3, 0, Mathf.Sin(t) * 3);
-        if (сеть.Подключён && Time.time >= следующая)
+        if (вошли && сеть.Подключён && Time.time >= следующая)
         {
             следующая = Time.time + 0.2f;
             _ = сеть.СказатьВсем(мой.position.x.ToString("F2", CultureInfo.InvariantCulture) + ";" + мой.position.z.ToString("F2", CultureInfo.InvariantCulture));
