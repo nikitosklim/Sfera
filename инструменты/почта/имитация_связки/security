@@ -1,0 +1,21 @@
+#!/bin/sh
+# имитация security для проверки: хранит пароли в файле
+store="$FAKE_STORE"
+if [ "$1" = "-i" ]; then
+  while IFS= read -r line; do
+    case "$line" in
+      add-generic-password*)
+        acct=$(printf '%s' "$line" | sed -E 's/.* -a "(([^"\\]|\\.)*)" -w .*/\1/')
+        pw=$(printf '%s' "$line" | sed -E 's/.* -w "(([^"\\]|\\.)*)"$/\1/' | sed -E 's/\\(.)/\1/g')
+        grep -v "^$acct	" "$store" > "$store.tmp" 2>/dev/null; mv "$store.tmp" "$store" 2>/dev/null
+        printf '%s\t%s\n' "$acct" "$pw" >> "$store";;
+    esac
+  done
+  exit 0
+fi
+case "$1" in
+  find-generic-password) while [ $# -gt 0 ]; do [ "$1" = "-a" ] && acct="$2"; shift; done
+    line=$(grep "^$acct	" "$store" 2>/dev/null | tail -1); [ -z "$line" ] && exit 44; printf '%s\n' "${line#*	}";;
+  delete-generic-password) while [ $# -gt 0 ]; do [ "$1" = "-a" ] && acct="$2"; shift; done
+    grep -v "^$acct	" "$store" > "$store.tmp"; mv "$store.tmp" "$store";;
+esac
