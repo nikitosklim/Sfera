@@ -32,6 +32,12 @@ cargo build --release
 echo "2/3  Обновляю команды в $PREFIX/bin ..."
 SUDO=""
 if ! mkdir -p "$PREFIX/bin" "$PREFIX/lib/sfera" 2>/dev/null; then SUDO="sudo"; fi
+# Папка может быть доступна для записи, а уже установленные команды в ней — принадлежать
+# администратору (так случается, если раньше устанавливали через sudo): тогда без sudo не скопировать.
+for NAME in запустить сфера_lsp сфера_пакеты сфера; do
+    if [ -e "$PREFIX/bin/$NAME" ] && [ ! -w "$PREFIX/bin/$NAME" ]; then SUDO="sudo"; fi
+done
+if [ -d "$PREFIX/lib/sfera/стандартная_библиотека" ] && [ ! -w "$PREFIX/lib/sfera/стандартная_библиотека" ]; then SUDO="sudo"; fi
 $SUDO mkdir -p "$PREFIX/bin" "$PREFIX/lib/sfera"
 for NAME in запустить сфера_lsp сфера_пакеты сфера; do
     $SUDO cp "target/release/$NAME" "$PREFIX/bin/$NAME"
