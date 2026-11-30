@@ -217,6 +217,35 @@ long long sfera_win_recv(int s, char *буфер, long long размер, int ф
     return recv(SFERA_СОКЕТ(s), буфер, (int)размер, флаги);
 }
 
+long long sfera_win_sendto(int s, const char *буфер, long long размер, int флаги, const char *адрес, int размер_адреса) {
+    if (размер > 0x7fffffff) размер = 0x7fffffff;
+    return sendto(SFERA_СОКЕТ(s), буфер, (int)размер, флаги, (const struct sockaddr *)адрес, размер_адреса);
+}
+
+long long sfera_win_recvfrom(int s, char *буфер, long long размер, int флаги, char *адрес, char *размер_адреса) {
+    if (размер > 0x7fffffff) размер = 0x7fffffff;
+    return recvfrom(SFERA_СОКЕТ(s), буфер, (int)размер, флаги, (struct sockaddr *)адрес, (int *)размер_адреса);
+}
+
+/* Запись опроса в Сфере — 8 байт (сокет 4, события 2, результат 2), а WSAPOLLFD в Windows
+ * шире (сокет 8 байт), поэтому переносим записи по одной туда и обратно. Не больше 16 записей. */
+int sfera_win_poll(char *записи, long long число, int миллисекунды) {
+    WSAPOLLFD окна[16];
+    int п;
+    if (число < 0 || число > 16) return -1;
+    for (п = 0; п < число; п++) {
+        int сокет = *(int *)(записи + п * 8);
+        окна[п].fd = (SOCKET)(INT_PTR)сокет;
+        окна[п].events = *(short *)(записи + п * 8 + 4);
+        окна[п].revents = 0;
+    }
+    int итог = WSAPoll(окна, (ULONG)число, миллисекунды);
+    for (п = 0; п < число; п++) {
+        *(short *)(записи + п * 8 + 6) = окна[п].revents;
+    }
+    return итог;
+}
+
 int sfera_win_close(int s) {
     return closesocket(SFERA_СОКЕТ(s));
 }
