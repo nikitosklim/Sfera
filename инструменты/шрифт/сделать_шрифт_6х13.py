@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Делает растровый шрифт 6x13 для ОС из пиксельного шрифта koi6x13 (семейство misc-fixed, общественное достояние).
+"""Делает растровый шрифт ШxВ для ОС из пиксельного шрифта семейства misc-fixed (общественное достояние).
 
-Использование:  python3 сделать_шрифт_6х13.py  /usr/share/fonts/X11/cyrillic/koi6x13.pcf.gz  > шрифт_6х13.s
+Использование:  python3 сделать_шрифт_6х13.py  koi6x13.pcf.gz 6 13 компакт  > шрифт_6х13.s
+                python3 сделать_шрифт_6х13.py  koi7x14.pcf.gz 7 14 средний   > шрифт_7х14.s
 
 Порядок глифов тот же, что у шрифта 8x16: 0–94 — символы 32..126, 95–158 — А…я, 159 — Ё, 160 — ё, 161 — «, 162 — », 163 — —, 164 — №.
 Каждый глиф — 13 байт (по байту на строку, старший бит — левая точка).
@@ -10,21 +11,26 @@ import gzip, sys
 from PIL import PcfFontFile
 
 шрифт = PcfFontFile.PcfFontFile(gzip.open(sys.argv[1]), "latin-1")
+Ш = int(sys.argv[2])
+В = int(sys.argv[3])
+ИМЯ = sys.argv[4]
 
 def глиф(символ):
     код = символ.encode("koi8-r")[0]
     картинка = шрифт.glyph[код][3]
+    assert картинка.size == (Ш, В), картинка.size
     байты = []
-    for у in range(13):
+    for у in range(В):
         б = 0
-        for х in range(6):
+        for х in range(Ш):
             if картинка.getpixel((х, у)):
                 б |= 0x80 >> х
         байты.append(б)
     return байты
 
 def из_строк(строки):
-    # 13 строк по 6 знаков: «#» — точка, «.» — пусто
+    # строки по 6 знаков (13 штук): «#» — точка, «.» — пусто; дополняем до Ш×В пустыми точками
+    строки = [с.ljust(Ш, ".") for с in строки] + ["." * Ш] * (В - len(строки))
     return [sum(0x80 >> i for i, з in enumerate(с) if з == "#") for с in строки]
 
 пусто = "......"
@@ -35,19 +41,19 @@ def из_строк(строки):
 глифы = [глиф(chr(к)) for к in range(32, 127)]
 глифы += [глиф(chr(к)) for к in range(0x410, 0x450)]
 глифы += [глиф("Ё"), глиф("ё"), из_строк(кавычка_л), из_строк(кавычка_п), из_строк(тире), глиф("N")]
-assert len(глифы) == 165
-print("# шрифт_6х13.s — создано инструментом сделать_шрифт_6х13.py из koi6x13 (misc-fixed, общественное достояние).")
-print("# 165 символов по 13 байт: по одному байту на строку, старший бит — левый пиксель.")
+assert len(глифы) == 165 and all(len(г) == В for г in глифы)
+print("# шрифт_%dх%d.s — создано инструментом сделать_шрифт_6х13.py из misc-fixed (общественное достояние)." % (Ш, В))
+print("# 165 символов по %d байт: по одному байту на строку, старший бит — левый пиксель." % В)
 print(".intel_syntax noprefix")
 print(".section .rodata")
 print(".balign 16")
-print(".global sfera_font_6x13")
-print("sfera_font_6x13:")
+print(".global sfera_font_%dx%d" % (Ш, В))
+print("sfera_font_%dx%d:" % (Ш, В))
 for к, г in zip(list(range(32, 127)) + list(range(0x410, 0x450)) + [0x401, 0x451, 0xAB, 0xBB, 0x2014, 0x2116], глифы):
     print("    .byte " + ",".join("0x%02X" % б for б in г) + "   # U+%04X" % к)
 print("")
 print(".text")
-print(".global \"sfera_шрифт_компакт_адрес\"")
-print("\"sfera_шрифт_компакт_адрес\":")
-print("    lea rax, [rip + sfera_font_6x13]")
+print(".global \"sfera_шрифт_%s_адрес\"" % ИМЯ)
+print("\"sfera_шрифт_%s_адрес\":" % ИМЯ)
+print("    lea rax, [rip + sfera_font_%dx%d]" % (Ш, В))
 print("    ret")

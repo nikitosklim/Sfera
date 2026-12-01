@@ -60,7 +60,7 @@ fi
   dvoynoy() { echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.3; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1.5; }
   # «Пуск» → пункт «О системе» (открывается окно) → кнопка закрытия окна (фокус возвращается в Терминал)
   idti 40 584; shchelk
-  idti 60 520; shchelk
+  idti 60 500; shchelk
   idti 674 103; shchelk
   # Проводник: двойной щелчок по значку «Файлы», «Создать» и имя «тест», двойной щелчок по новому файлу (откроется Редактор),
   # текст «мир» и F2 (сохранить), затем кнопка «Терминал» на панели задач и команда «показать тест»
@@ -71,8 +71,14 @@ fi
   for K in v b h f2; do echo "sendkey $K"; sleep 0.2; done; sleep 1
   idti 150 584; shchelk
   for K in g j r f p f n m spc n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
+  # «Настройки»: Пуск → пункт «Настройки», цвет акцента (зелёный) и обои (фиолетовые), затем кнопка «Терминал» на панели задач
+  idti 40 584; shchelk
+  idti 60 516; shchelk
+  idti 284 188; shchelk
+  idti 464 250; shchelk
+  idti 150 584; shchelk
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
-  sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 100 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
+  sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 200 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
 if [ "$1" = "uefi" ]; then
     # в последовательный порт пишет и прошивка (её сообщения и управляющие коды) — оставляем вывод ядра
     sed -n '/^Сфера ОС /,$p' ос.вывод > ос.вывод.чистый && mv ос.вывод.чистый ос.вывод
