@@ -38,16 +38,16 @@ else
     BOOT="-kernel ос.bin"
     TITLE="мини-ОС"
 fi
-# F1 (русская раскладка), «помощь», Enter, Shift+В Shift+Ы, Enter, «память», «страницы», «память»,
+# «помощь» (русская раскладка по умолчанию), Enter, Shift+В Shift+Ы, Enter, «память», «страницы», «память»,
 # «задачи», «программа» (кольцо 3), «нарушение» (защита памяти), «создать/показать/удалить» (запись файлов на диск), «сбой» (ошибка страницы → паника), снимок экрана, выход из QEMU
 ( sleep $WAIT
   # ждём приглашения ядра (под UEFI загрузка прошивки занимает разное время)
-  N=0; until grep -aq 'сфера>' ос.вывод 2>/dev/null || [ $N -ge 120 ]; do sleep 0.5; N=$((N+1)); done; sleep 1
-  for K in f1 g j v j o m ret shift-d shift-s ret g f v z n m ret c n h f y b w s ret g f v z n m ret p f l f x b ret g h j u h f v v f ret y f h e i t y b t ret a f q k s ret p f g e c n b n m spc g h b d t n ret p f g e c n b n m spc c x b n f k r f ret p f g e c n b n m spc y t n ret c j p l f n m spc f spc g h b d t n spc v b h ret g j r f p f n m spc f ret c j p l f n m spc f spc n t c n ret g j r f p f n m spc f ret e l f k b n m spc f ret a f q k s ret c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
+  N=0; until grep -aq 'Система готова' ос.вывод 2>/dev/null || [ $N -ge 120 ]; do sleep 0.5; N=$((N+1)); done; sleep 1
+  for K in g j v j o m ret shift-d shift-s ret g f v z n m ret c n h f y b w s ret g f v z n m ret p f l f x b ret g h j u h f v v f ret y f h e i t y b t ret a f q k s ret p f g e c n b n m spc g h b d t n ret p f g e c n b n m spc c x b n f k r f ret p f g e c n b n m spc y t n ret c j p l f n m spc f spc g h b d t n spc v b h ret g j r f p f n m spc f ret c j p l f n m spc f spc n t c n ret g j r f p f n m spc f ret e l f k b n m spc f ret a f q k s ret c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 100 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
 if [ "$1" = "uefi" ]; then
     # в последовательный порт пишет и прошивка (её сообщения и управляющие коды) — оставляем вывод ядра
-    sed -n '/^Сфера ОС 0.2/,$p' ос.вывод > ос.вывод.чистый && mv ос.вывод.чистый ос.вывод
+    sed -n '/^Сфера ОС 0.3/,$p' ос.вывод > ос.вывод.чистый && mv ос.вывод.чистый ос.вывод
 fi
 RESULT=0
 if cmp -s ос.вывод "$EXPECT"; then
@@ -58,7 +58,15 @@ else
     echo "--- ожидалось:"; cat "$EXPECT"
     RESULT=1
 fi
-SUM=$(md5sum экран.ppm 2>/dev/null | cut -d' ' -f1)
+# в снимке сравниваем окно вывода (строки 16–528 px): время работы, поле ввода с курсором и строка состояния меняются от запуска к запуску
+SUM=$(python3 -c "
+import hashlib,sys
+d=open('экран.ppm','rb').read()
+i=0
+for _ in range(3):
+    i=d.index(b'\\n',i)+1
+w=800
+print(hashlib.md5(d[i+16*w*3:i+528*w*3]).hexdigest())" 2>/dev/null)
 if [ "$SUM" = "$(cat "$EXPECT_SCREEN")" ]; then
     echo "ПРОЙДЕНО: $TITLE, снимок экрана"
 else
