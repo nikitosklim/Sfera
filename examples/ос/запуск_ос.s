@@ -616,6 +616,18 @@ sfera_idt_init:
 
 общая_авария:
     cli
+    # Исключение произошло в пользовательской программе (cs с кольцом 3): завершаем только программу, ядро живёт дальше.
+    test qword ptr [rsp + 24], 3
+    jz 2f
+    mov rdi, [rsp]
+    mov rsi, [rsp + 8]
+    mov rdx, [rsp + 16]
+    and rsp, -16
+    call "sfera_исключение_пользователя"
+    mov qword ptr [0x300E08], 1
+    mov qword ptr [0x300E10], -1
+    jmp выйти_из_пользователя
+2:
     mov rdi, [rsp]
     mov rsi, [rsp + 8]
     mov rdx, [rsp + 16]
@@ -625,6 +637,9 @@ sfera_idt_init:
     jmp 1b
 .weak sfera_avariya
 sfera_avariya:
+    ret
+.weak "sfera_исключение_пользователя"
+"sfera_исключение_пользователя":
     ret
 
 # Любое неожиданное прерывание или исключение: пишем «!» в COM1 и останавливаемся.

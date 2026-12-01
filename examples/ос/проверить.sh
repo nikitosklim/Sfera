@@ -102,6 +102,9 @@ fi
   # УПШ: «упшпроба» (разбор отчётов мыши и клавиатуры без устройства) и «упш» (что нашёл драйвер)
   for K in e g i g h j comma f ret; do echo "sendkey $K"; sleep 0.15; done; sleep 1
   for K in e g i ret; do echo "sendkey $K"; sleep 0.15; done; sleep 1
+  # исключение в программе (файл с байтом 0x61 — неверная команда в 64-битном режиме): гибнет программа, ядро живёт
+  for K in c j p l f n m spc e spc f1 a f1 ret; do echo "sendkey $K"; sleep 0.15; done; sleep 1
+  for K in p f g e c n b n m spc e ret; do echo "sendkey $K"; sleep 0.15; done; sleep 2
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 200 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
 if [ "$1" = "уефи" ]; then
