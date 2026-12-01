@@ -1,15 +1,15 @@
 #!/bin/sh
-# Собирает образ диска/флешки для загрузки по UEFI: таблица разделов GPT и раздел EFI (FAT) с нашим загрузчиком,
-# в который вшито ядро. Использование:  ./собрать_образ_uefi.sh ядро.elf образ.img
+# Собирает образ диска/флешки для загрузки по ЕРИП: таблица разделов ТРГИ и раздел РИП (ТРФ) с нашим загрузчиком,
+# в который вшито ядро. Использование:  ./собрать_образ_уефи.sh ядро.elf образ.img
 # Требуется: clang, lld-link, objcopy, nm, python3, sfdisk (util-linux), mtools.
-# Проверка в QEMU:  qemu-system-x86_64 -bios /usr/share/ovmf/OVMF.fd -drive file=образ.img,format=raw -m 128M
+# Проверка в эмуляторе:  qemu-system-x86_64 -bios /usr/share/ovmf/OVMF.fd -drive file=образ.img,format=raw -m 128M
 # На флешку (ОСТОРОЖНО: сотрёт её; /dev/sdX — именно флешка!):  sudo dd if=образ.img of=/dev/sdX bs=4M conv=fsync
 set -e
 DIR=$(cd "$(dirname "$0")" && pwd)
 ELF="$1"
 OUT=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 WORK=$(mktemp -d)
-"$DIR/uefi/собрать_uefi.sh" "$ELF" "$WORK/BOOTX64.EFI" >/dev/null
+"$DIR/уефи/собрать_уефи.sh" "$ELF" "$WORK/BOOTX64.EFI" >/dev/null
 rm -f "$OUT"
 truncate -s 64M "$OUT"
 echo 'label: gpt

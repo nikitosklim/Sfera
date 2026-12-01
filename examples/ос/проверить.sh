@@ -1,10 +1,10 @@
 #!/bin/sh
-# Собирает мини-ОС на Сфере, запускает в QEMU без окна, «набирает» команды на клавиатуре,
+# Собирает мини-ОС на Сфере, запускает в эмуляторе без окна, «набирает» команды на клавиатуре,
 # сверяет вывод последовательного порта с ос.ожидание и снимок экрана — с ос.экран.md5.
 # Режим «диск»:  ./проверить.sh диск  — ядро грузится с образа диска нашим загрузчиком (без -kernel).
-# Режим «sata»:  ./проверить.sh sata  — диск с файлами подключён как SATA (контроллер AHCI), а не IDE.
-# Режим «uefi»:  ./проверить.sh uefi  — загрузка через UEFI (прошивка OVMF, наш загрузчик uefi/BOOTX64.EFI), диск SATA.
-# Требуется: qemu-system-x86_64, as, ld, собранный компилятор. Память QEMU — 64 МБ.
+# Режим «сата»:  ./проверить.sh сата  — диск с файлами подключён как ПИПН (контроллер РИВК), а не ИЭН.
+# Режим «уефи»:  ./проверить.sh уефи  — загрузка через ЕРИП (прошивка ОПВМ, наш загрузчик уефи/BOOTX64.EFI), диск ПИПН.
+# Требуется: qemu-system-x86_64, as, ld, собранный компилятор. Память эмулятора — 64 МБ.
 set -e
 DIR=$(cd "$(dirname "$0")" && pwd)
 SFERA="${SFERA_BIN:-$DIR/../../target/release/запустить}"
@@ -21,27 +21,27 @@ if [ "$1" = "диск" ]; then
     "$DIR/собрать_образ.sh" ос.bin диск.img >/dev/null
     BOOT="-drive format=raw,file=диск.img"
     TITLE="мини-ОС с диска"
-elif [ "$1" = "sata" ]; then
+elif [ "$1" = "сата" ]; then
     BOOT="-kernel ос.bin"
     DATA="$SATA"
-    TITLE="мини-ОС, диск SATA"
-elif [ "$1" = "uefi" ]; then
+    TITLE="мини-ОС, диск ПИПН"
+elif [ "$1" = "уефи" ]; then
     mkdir -p esp/EFI/BOOT
-    "$DIR/uefi/собрать_uefi.sh" ос.bin esp/EFI/BOOT/BOOTX64.EFI >/dev/null
+    "$DIR/уефи/собрать_уефи.sh" ос.bin esp/EFI/BOOT/BOOTX64.EFI >/dev/null
     BOOT="-bios /usr/share/ovmf/OVMF.fd -drive file=fat:rw:esp,format=raw"
     DATA="$SATA"
     WAIT=18
-    EXPECT="$DIR/ос.ожидание_uefi"
-    EXPECT_SCREEN="$DIR/ос.экран_uefi.md5"
-    TITLE="мини-ОС через UEFI"
+    EXPECT="$DIR/ос.ожидание_уефи"
+    EXPECT_SCREEN="$DIR/ос.экран_уефи.md5"
+    TITLE="мини-ОС через ЕРИП"
 else
     BOOT="-kernel ос.bin"
     TITLE="мини-ОС"
 fi
-# «помощь» (русская раскладка по умолчанию), Enter, Shift+В Shift+Ы, Enter, «память», «страницы», «память»,
-# «задачи», «программа» (кольцо 3), «нарушение» (защита памяти), «создать/показать/удалить» (запись файлов на диск), щелчки мышью («Пуск», «О системе», закрыть окно), Проводник и Редактор (создать файл «тест», написать «мир», сохранить, показать в Терминале), «сбой» (ошибка страницы → паника), снимок экрана, выход из QEMU
+# «помощь» (русская раскладка по умолчанию), Ввод, Шифт+В Шифт+Ы, Ввод, «память», «страницы», «память»,
+# «задачи», «программа» (кольцо 3), «нарушение» (защита памяти), «создать/показать/удалить» (запись файлов на диск), щелчки мышью («Пуск», «О системе», закрыть окно), Проводник и Редактор (создать файл «тест», написать «мир», сохранить, показать в Терминале), «сбой» (ошибка страницы → паника), снимок экрана, выход из эмулятор
 ( sleep $WAIT
-  # ждём приглашения ядра (под UEFI загрузка прошивки занимает разное время)
+  # ждём приглашения ядра (под ЕРИП загрузка прошивки занимает разное время)
   N=0; until grep -aq 'Система готова' ос.вывод 2>/dev/null || [ $N -ge 120 ]; do sleep 0.5; N=$((N+1)); done; sleep 1
   for K in g j v j o m ret shift-d shift-s ret g f v z n m ret c n h f y b w s ret g f v z n m ret p f l f x b ret g h j u h f v v f ret y f h e i t y b t ret a f q k s ret p f g e c n b n m spc g h b d t n ret p f g e c n b n m spc c x b n f k r f ret p f g e c n b n m spc y t n ret c j p l f n m spc f spc g h b d t n spc v b h ret g j r f p f n m spc f ret c j p l f n m spc f spc n t c n ret g j r f p f n m spc f ret e l f k b n m spc f ret a f q k s ret; do echo "sendkey $K"; sleep 0.15; done
   # мышь: курсор всегда ставим от левого верхнего угла (драйвер удваивает сдвиги), затем щёлкаем
@@ -63,7 +63,7 @@ fi
   idti 60 500; shchelk
   idti 674 103; shchelk
   # Проводник: двойной щелчок по значку «Файлы», «Создать» и имя «тест», двойной щелчок по новому файлу (откроется Редактор),
-  # текст «мир» и F2 (сохранить), затем кнопка «Терминал» на панели задач и команда «показать тест»
+  # текст «мир» и Ф2 (сохранить), затем кнопка «Терминал» на панели задач и команда «показать тест»
   idti 45 130; dvoynoy
   idti 310 78; shchelk
   for K in n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
@@ -81,7 +81,7 @@ fi
   idti 45 40; echo "mouse_button 1"; sleep 0.3; echo "mouse_move 20 20"; sleep 0.5; echo "mouse_move 20 50"; sleep 0.5; echo "mouse_move 20 25"; sleep 0.5; echo "mouse_button 0"; sleep 1
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 200 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
-if [ "$1" = "uefi" ]; then
+if [ "$1" = "уефи" ]; then
     # в последовательный порт пишет и прошивка (её сообщения и управляющие коды) — оставляем вывод ядра
     sed -n '/^Сфера ОС /,$p' ос.вывод > ос.вывод.чистый && mv ос.вывод.чистый ос.вывод
 fi
