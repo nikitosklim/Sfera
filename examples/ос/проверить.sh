@@ -60,7 +60,7 @@ fi
   dvoynoy() { echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.3; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1.5; }
   # «Пуск» → пункт «О системе» (открывается окно) → кнопка закрытия окна (фокус возвращается в Терминал)
   idti 40 584; shchelk
-  idti 60 466; shchelk
+  idti 60 438; shchelk
   idti 674 103; shchelk
   # Проводник: двойной щелчок по значку «Файлы», «Создать» и имя «тест», двойной щелчок по новому файлу (откроется Редактор),
   # текст «мир» и Ф2 (сохранить), затем кнопка «Терминал» на панели задач и команда «показать тест»
@@ -73,7 +73,7 @@ fi
   for K in g j r f p f n m spc n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
   # «Настройки»: Пуск → пункт «Настройки», цвет акцента (зелёный) и обои (фиолетовые), затем кнопка «Терминал» на панели задач
   idti 40 584; shchelk
-  idti 60 494; shchelk
+  idti 60 466; shchelk
   idti 284 188; shchelk
   idti 464 250; shchelk
   idti 150 584; shchelk
@@ -82,10 +82,13 @@ fi
   # «Приложения»: Пуск → пункт «Приложения», кнопка «Файлы» на панели, перетаскиваем файл из списка в окно «Приложения»,
   # затем кнопка «На стол» (значок приложения появляется на рабочем столе)
   idti 40 584; shchelk
-  idti 60 522; shchelk
+  idti 60 494; shchelk
   idti 240 584; shchelk
   idti 250 150; echo "mouse_button 1"; sleep 0.3; echo "mouse_move 100 40"; sleep 0.5; echo "mouse_move 100 40"; sleep 0.5; echo "mouse_move 5 5"; sleep 0.5; echo "mouse_button 0"; sleep 1
   idti 530 433; shchelk
+  # «Устройства»: Пуск → пункт «Устройства» (перебор шины СПК), затем кнопка «Терминал» на панели задач
+  idti 40 584; shchelk
+  idti 60 522; shchelk
   idti 150 584; shchelk
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 200 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
