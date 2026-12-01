@@ -31,11 +31,12 @@ def выполнить(код, имя, флаги=""):
 
 # латинское имя страницы -> файл модуля в стандартной_библиотека
 # страницы, для которых выписываются ВСЕ функции с пояснениями из исходников
-подробные = {"markdown", "web", "net", "sqlite", "graphics", "browser", "android", "hw-base", "hw-x86", "boards", "user-sys"}
+подробные = {"markdown", "web", "net", "sqlite", "graphics", "browser", "android", "hw-base", "hw-x86", "boards", "user-sys", "collections", "game-server", "multiplayer", "fast-net"}
 модули = {"markdown": "разметка", "web": "веб", "net": "сеть", "sqlite": "база_данных", "graphics": "графика",
           "browser": "браузер", "android": "приложение_android", "user-sys": "сис_пользователя",
           "hw-base": "голое_железо,дробные_программно", "hw-x86": "железо_х86,память_х86,экран_х86,задачи_х86,диск_х86,пользователь_х86",
           "boards": "плата_х86_пк,плата_х86_ос,плата_riscv_virt,плата_cortex_m_mps2,плата_rp2040",
+          "collections": "коллекции", "game-server": "игровой_сервер", "multiplayer": "мультиплеер", "fast-net": "быстрая_сеть,арена_сервер",
           "files": "файлы", "log": "лог", "metrics": "метрики", "storage": "хранилище", "tracing": "трейсинг", "profiler": "профилировщик"}
 
 def первые_предложения(т, предел=320):
