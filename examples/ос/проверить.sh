@@ -77,6 +77,8 @@ fi
   idti 284 188; shchelk
   idti 464 250; shchelk
   idti 150 584; shchelk
+  # значки: перетаскиваем значок «Терминал» на другое место сетки и ставим ярлык файла кнопкой «На стол»
+  idti 45 40; echo "mouse_button 1"; sleep 0.3; echo "mouse_move 20 20"; sleep 0.5; echo "mouse_move 20 50"; sleep 0.5; echo "mouse_move 20 25"; sleep 0.5; echo "mouse_button 0"; sleep 1
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 200 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
 if [ "$1" = "uefi" ]; then
