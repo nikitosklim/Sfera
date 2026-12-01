@@ -3,6 +3,7 @@
 # сверяет вывод последовательного порта с ос.ожидание и снимок экрана — с ос.экран.md5.
 # Режим «диск»:  ./проверить.sh диск  — ядро грузится с образа диска нашим загрузчиком (без -kernel).
 # Режим «сата»:  ./проверить.sh сата  — диск с файлами подключён как ПИПН (контроллер РИВК), а не ИЭН.
+# Режим «упш»:  ./проверить.sh упш  — в эмулятор добавлены контроллер УлИВК и накопитель УПШ (драйвер УПШ находит и опознаёт его).
 # Режим «уефи»:  ./проверить.sh уефи  — загрузка через ЕРИП (прошивка ОПВМ, наш загрузчик уефи/BOOTX64.EFI), диск ПИПН.
 # Требуется: qemu-system-x86_64, as, ld, собранный компилятор. Память эмулятора — 64 МБ.
 set -e
@@ -34,6 +35,14 @@ elif [ "$1" = "уефи" ]; then
     EXPECT="$DIR/ос.ожидание_уефи"
     EXPECT_SCREEN="$DIR/ос.экран_уефи.md5"
     TITLE="мини-ОС через ЕРИП"
+elif [ "$1" = "упш" ]; then
+    # контроллер УлИВК с высокоскоростным устройством (накопитель): проверяются запуск контроллера, сброс порта, описатели
+    truncate -s 1M упш.img
+    BOOT="-kernel ос.bin"
+    DATA="$DATA -device usb-ehci,id=ehci -drive if=none,id=ud,file=упш.img,format=raw -device usb-storage,bus=ehci.0,drive=ud"
+    EXPECT="$DIR/ос.ожидание_упш"
+    EXPECT_SCREEN="$DIR/ос.экран_упш.md5"
+    TITLE="мини-ОС с УПШ"
 else
     BOOT="-kernel ос.bin"
     TITLE="мини-ОС"
@@ -90,6 +99,9 @@ fi
   idti 40 584; shchelk
   idti 60 522; shchelk
   idti 150 584; shchelk
+  # УПШ: «упшпроба» (разбор отчётов мыши и клавиатуры без устройства) и «упш» (что нашёл драйвер)
+  for K in e g i g h j comma f ret; do echo "sendkey $K"; sleep 0.15; done; sleep 1
+  for K in e g i ret; do echo "sendkey $K"; sleep 0.15; done; sleep 1
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 200 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
 if [ "$1" = "уефи" ]; then
