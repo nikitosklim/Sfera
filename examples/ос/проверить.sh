@@ -44,18 +44,32 @@ fi
   # ждём приглашения ядра (под UEFI загрузка прошивки занимает разное время)
   N=0; until grep -aq 'Система готова' ос.вывод 2>/dev/null || [ $N -ge 120 ]; do sleep 0.5; N=$((N+1)); done; sleep 1
   for K in g j v j o m ret shift-d shift-s ret g f v z n m ret c n h f y b w s ret g f v z n m ret p f l f x b ret g h j u h f v v f ret y f h e i t y b t ret a f q k s ret p f g e c n b n m spc g h b d t n ret p f g e c n b n m spc c x b n f k r f ret p f g e c n b n m spc y t n ret c j p l f n m spc f spc g h b d t n spc v b h ret g j r f p f n m spc f ret c j p l f n m spc f spc n t c n ret g j r f p f n m spc f ret e l f k b n m spc f ret a f q k s ret; do echo "sendkey $K"; sleep 0.15; done
-  # мышь: «Пуск» → пункт «О системе» (открывается окно) → кнопка закрытия окна (фокус возвращается в Терминал)
-  echo "mouse_move -180 142"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
-  echo "mouse_move 30 -31"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
-  echo "mouse_move 287 -210"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
+  # мышь: курсор всегда ставим от левого верхнего угла (драйвер удваивает сдвиги), затем щёлкаем
+  idti() {
+    echo "mouse_move -300 -300"; sleep 0.5; echo "mouse_move -300 -300"; sleep 0.5
+    X=$(( $1 / 2 )); Y=$(( $2 / 2 ))
+    while [ $X -gt 0 ] || [ $Y -gt 0 ]; do
+      DX=$X; [ $DX -gt 100 ] && DX=100
+      DY=$Y; [ $DY -gt 100 ] && DY=100
+      echo "mouse_move $DX $DY"; sleep 0.4
+      X=$(( X - DX )); Y=$(( Y - DY ))
+    done
+    sleep 0.6
+  }
+  shchelk() { echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.8; }
+  dvoynoy() { echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.3; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1.5; }
+  # «Пуск» → пункт «О системе» (открывается окно) → кнопка закрытия окна (фокус возвращается в Терминал)
+  idti 40 584; shchelk
+  idti 60 520; shchelk
+  idti 674 103; shchelk
   # Проводник: двойной щелчок по значку «Файлы», «Создать» и имя «тест», двойной щелчок по новому файлу (откроется Редактор),
   # текст «мир» и F2 (сохранить), затем кнопка «Терминал» на панели задач и команда «показать тест»
-  echo "mouse_move -314 21"; sleep 1; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.3; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1.5
-  echo "mouse_move 127 -41"; sleep 1; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.5
+  idti 45 130; dvoynoy
+  idti 310 78; shchelk
   for K in n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
-  echo "mouse_move 0 46"; sleep 1; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.3; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1.5
+  idti 250 150; dvoynoy
   for K in v b h f2; do echo "sendkey $K"; sleep 0.2; done; sleep 1
-  echo "mouse_move -75 215"; sleep 1; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1
+  idti 150 584; shchelk
   for K in g j r f p f n m spc n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 100 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
