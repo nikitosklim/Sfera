@@ -39,7 +39,7 @@ else
     TITLE="мини-ОС"
 fi
 # «помощь» (русская раскладка по умолчанию), Enter, Shift+В Shift+Ы, Enter, «память», «страницы», «память»,
-# «задачи», «программа» (кольцо 3), «нарушение» (защита памяти), «создать/показать/удалить» (запись файлов на диск), щелчки мышью («Пуск», «О системе», закрыть окно), «сбой» (ошибка страницы → паника), снимок экрана, выход из QEMU
+# «задачи», «программа» (кольцо 3), «нарушение» (защита памяти), «создать/показать/удалить» (запись файлов на диск), щелчки мышью («Пуск», «О системе», закрыть окно), Проводник и Редактор (создать файл «тест», написать «мир», сохранить, показать в Терминале), «сбой» (ошибка страницы → паника), снимок экрана, выход из QEMU
 ( sleep $WAIT
   # ждём приглашения ядра (под UEFI загрузка прошивки занимает разное время)
   N=0; until grep -aq 'Система готова' ос.вывод 2>/dev/null || [ $N -ge 120 ]; do sleep 0.5; N=$((N+1)); done; sleep 1
@@ -48,11 +48,20 @@ fi
   echo "mouse_move -180 142"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
   echo "mouse_move 30 -31"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
   echo "mouse_move 287 -210"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
+  # Проводник: двойной щелчок по значку «Файлы», «Создать» и имя «тест», двойной щелчок по новому файлу (откроется Редактор),
+  # текст «мир» и F2 (сохранить), затем кнопка «Терминал» на панели задач и команда «показать тест»
+  echo "mouse_move -314 21"; sleep 1; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.3; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1.5
+  echo "mouse_move 127 -41"; sleep 1; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.5
+  for K in n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
+  echo "mouse_move 0 46"; sleep 1; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.3; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1.5
+  for K in v b h f2; do echo "sendkey $K"; sleep 0.2; done; sleep 1
+  echo "mouse_move -75 215"; sleep 1; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1
+  for K in g j r f p f n m spc n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 100 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
 if [ "$1" = "uefi" ]; then
     # в последовательный порт пишет и прошивка (её сообщения и управляющие коды) — оставляем вывод ядра
-    sed -n '/^Сфера ОС 0.4/,$p' ос.вывод > ос.вывод.чистый && mv ос.вывод.чистый ос.вывод
+    sed -n '/^Сфера ОС /,$p' ос.вывод > ос.вывод.чистый && mv ос.вывод.чистый ос.вывод
 fi
 RESULT=0
 if cmp -s ос.вывод "$EXPECT"; then
