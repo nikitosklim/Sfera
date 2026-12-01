@@ -39,13 +39,15 @@ else
     TITLE="мини-ОС"
 fi
 # «помощь» (русская раскладка по умолчанию), Enter, Shift+В Shift+Ы, Enter, «память», «страницы», «память»,
-# «задачи», «программа» (кольцо 3), «нарушение» (защита памяти), «создать/показать/удалить» (запись файлов на диск), щелчок мышью по кнопке «Память», «сбой» (ошибка страницы → паника), снимок экрана, выход из QEMU
+# «задачи», «программа» (кольцо 3), «нарушение» (защита памяти), «создать/показать/удалить» (запись файлов на диск), щелчки мышью («Пуск», «О системе», закрыть окно), «сбой» (ошибка страницы → паника), снимок экрана, выход из QEMU
 ( sleep $WAIT
   # ждём приглашения ядра (под UEFI загрузка прошивки занимает разное время)
   N=0; until grep -aq 'Система готова' ос.вывод 2>/dev/null || [ $N -ge 120 ]; do sleep 0.5; N=$((N+1)); done; sleep 1
   for K in g j v j o m ret shift-d shift-s ret g f v z n m ret c n h f y b w s ret g f v z n m ret p f l f x b ret g h j u h f v v f ret y f h e i t y b t ret a f q k s ret p f g e c n b n m spc g h b d t n ret p f g e c n b n m spc c x b n f k r f ret p f g e c n b n m spc y t n ret c j p l f n m spc f spc g h b d t n spc v b h ret g j r f p f n m spc f ret c j p l f n m spc f spc n t c n ret g j r f p f n m spc f ret e l f k b n m spc f ret a f q k s ret; do echo "sendkey $K"; sleep 0.15; done
-  # мышь: в левый верхний угол, на кнопку «Память» и щелчок (кнопка выполняет команду «память»)
-  echo "mouse_move -250 -200"; sleep 1; echo "mouse_move 130 20"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
+  # мышь: «Пуск» → пункт «О системе» (открывается окно) → кнопка закрытия окна (фокус возвращается в Терминал)
+  echo "mouse_move -180 142"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
+  echo "mouse_move 30 -31"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
+  echo "mouse_move 287 -210"; sleep 1; echo "mouse_button 1"; sleep 0.3; echo "mouse_button 0"; sleep 1
   for K in c comma j q ret; do echo "sendkey $K"; sleep 0.15; done
   sleep 1; echo "screendump $WORK/экран.ppm"; sleep 0.5; echo quit ) | timeout 100 qemu-system-x86_64 -m 64M $BOOT $DATA -vga std -display none -serial "file:ос.вывод" -monitor stdio -no-reboot >/dev/null 2>&1 || true
 if [ "$1" = "uefi" ]; then
@@ -61,7 +63,7 @@ else
     echo "--- ожидалось:"; cat "$EXPECT"
     RESULT=1
 fi
-# в снимке сравниваем окно вывода (строки 16–528 px): время работы, поле ввода с курсором и строка состояния меняются от запуска к запуску
+# в снимке сравниваем всё, кроме панели задач (строки 0–568 px): часы на панели меняются от запуска к запуску
 SUM=$(python3 -c "
 import hashlib,sys
 d=open('экран.ppm','rb').read()
@@ -69,7 +71,7 @@ i=0
 for _ in range(3):
     i=d.index(b'\\n',i)+1
 w=800
-print(hashlib.md5(d[i+16*w*3:i+528*w*3]).hexdigest())" 2>/dev/null)
+print(hashlib.md5(d[i:i+568*w*3]).hexdigest())" 2>/dev/null)
 if [ "$SUM" = "$(cat "$EXPECT_SCREEN")" ]; then
     echo "ПРОЙДЕНО: $TITLE, снимок экрана"
 else
