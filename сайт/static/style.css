@@ -56,7 +56,11 @@ code,pre{font-family:var(--mono)}
 .ещё-меню a:hover{background:var(--bg-soft)}
 .ещё-лишние{display:flex;flex-direction:column}
 .ещё-черта{height:1px;background:var(--line);margin:6px 4px}
-@media (max-width:1180px){.site-header .search{display:none}.поиск-значок{display:inline-block}}
+.ещё-меню{min-width:260px}
+.ещё-поиск{display:flex;gap:6px;padding:4px 4px 2px}
+.ещё-поиск input{flex:1;min-width:0;width:auto;font:inherit;font-size:.95rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-soft);color:var(--ink)}
+.ещё-поиск input:focus{outline:2px solid var(--accent);outline-offset:0}
+.ещё-поиск button{font:inherit;font-weight:620;font-size:.9rem;padding:8px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 @media (max-width:760px){
   .site-header .wrap{gap:10px;padding-left:14px;padding-right:14px}
   .brand-имя{display:none}
@@ -834,4 +838,125 @@ html{scroll-behavior:smooth}
   .форум-окно.открыт-чат .форум-право{display:flex}
   .форум-назад{display:inline-block}
   .форум-удалить{opacity:1}
+}
+
+/* ---- страница «Обучение»: герой, кнопки разделов, курсы, группы уроков, витрина ---- */
+.герой-обучение{position:relative;isolation:isolate;margin:28px auto 44px;max-width:1180px;width:calc(100% - 32px);border-radius:22px;overflow:hidden;color:#fff;text-align:center;background:#0b1740 var(--картинка) center bottom/cover no-repeat;padding:clamp(56px,9vw,108px) 20px 26px;border:1px solid rgba(255,255,255,.12)}
+.герой-обучение::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,10,30,.55),rgba(6,10,30,.18) 48%,rgba(6,10,30,.72))}
+.герой-обучение-текст{max-width:46rem;margin:0 auto}
+.герой-обучение h1{color:#fff;font-size:clamp(2.4rem,6.5vw,4rem);margin:0 0 .3em;text-shadow:0 2px 24px rgba(0,0,0,.4)}
+.герой-обучение .tagline{color:#eaf0ff;font-size:clamp(1.02rem,2.2vw,1.25rem);margin:0 auto 1.5em;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+.герой-обучение .button.big{font-size:1.1rem;padding:13px 36px}
+.кнопки-разделов{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:clamp(40px,7vw,76px) auto 0;max-width:60rem}
+.кнопка-раздела{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;flex:1 1 200px;max-width:250px;padding:12px 18px 12px 12px;border-radius:16px;background:rgba(10,18,38,.5);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);color:#fff;text-decoration:none;transition:transform .18s,background .18s,border-color .18s,box-shadow .18s}
+.кнопка-раздела:hover{transform:translateY(-3px);background:rgba(46,120,230,.5);border-color:#a9d8ff;box-shadow:0 14px 30px -14px rgba(0,0,0,.7)}
+.кнопка-значок{grid-row:1/3;display:grid;place-items:center;width:46px;height:46px;font-size:1.55rem;border-radius:13px;background:rgba(255,255,255,.14)}
+.кнопка-раздела b{font-size:1.05rem;line-height:1.2;align-self:end}
+.кнопка-раздела small{color:#c9d8f8;font-size:.82rem;line-height:1.25;align-self:start}
+.search-центр{margin-left:auto;margin-right:auto}
+@media (max-width:640px){
+  .герой-обучение{margin:16px auto 32px;border-radius:18px}
+  .кнопки-разделов{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .кнопка-раздела{max-width:none;grid-template-columns:1fr;padding:12px;text-align:center;justify-items:center;row-gap:4px}
+  .кнопка-значок{grid-row:auto}
+}
+
+/* курсы: после четвёртого урока «Подробнее» */
+.плейлист .доп{display:none}
+.курс.раскрыт .плейлист .доп{display:list-item}
+.плейлист-ещё{list-style:none}
+.плейлист-кнопка{width:100%;font:inherit;font-weight:650;color:#fff;cursor:pointer;padding:11px 14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.08));border:1px dashed rgba(255,255,255,.5);transition:background .15s}
+.плейлист-кнопка:hover{background:rgba(255,255,255,.28)}
+
+/* уроки карточками по темам */
+.группы-навигация{justify-content:flex-start;margin-bottom:26px}
+.группа-уроков{margin:0 0 38px}
+.группа-шапка{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.группа-шапка h3{margin:0 0 .15em;font-size:1.35rem}
+.группа-шапка p{margin:0}
+.группа-счёт{font-size:.85rem;font-weight:620;color:var(--muted);padding:3px 12px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
+.уроки-карточки{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}
+.урок-карточка{display:flex;flex-direction:column;overflow:hidden;border-radius:16px;border:1px solid var(--line);background:var(--bg-soft);color:var(--ink);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.урок-карточка:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 16px 30px -18px #000}
+.урок-карточка.скрыта{display:none}
+.группа-уроков.раскрыта .урок-карточка.скрыта{display:flex}
+.урок-обложка{display:flex;align-items:flex-end;height:112px;padding:10px 12px;background:#0f1d4d var(--фон) center/cover;position:relative}
+.урок-обложка::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,12,34,0) 30%,rgba(6,12,34,.7))}
+.урок-обложка em{position:relative;z-index:1;font-style:normal;font-weight:680;font-size:.82rem;color:#fff;background:rgba(8,16,40,.6);padding:2px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.28)}
+.урок-тело{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;flex:1}
+.урок-тело b{font-size:1.08rem;line-height:1.28}
+.урок-описание{color:var(--muted);font-size:.93rem;line-height:1.5}
+.урок-тело .теги{margin-top:auto;padding-top:6px}
+.показать-все{margin:16px auto 0;display:block;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.показать-все:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+/* витрина проектов: небольшие карточки, вся карточка — ссылка */
+.витрина-сетка{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px}
+.витрина-карточка{display:flex;flex-direction:column;overflow:hidden;border-radius:16px;border:1px solid var(--line);background:var(--bg-soft);color:var(--ink);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.витрина-карточка:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 16px 30px -18px #000}
+.витрина-обложка{position:relative;display:block;height:92px;background:#0f1d4d var(--фон) center/cover}
+.витрина-значок{position:absolute;left:14px;bottom:-20px;display:grid;place-items:center;width:46px;height:46px;font-size:1.45rem;border-radius:13px;background:var(--bg);border:1px solid var(--line);box-shadow:0 6px 14px -6px #000}
+.витрина-тело{display:flex;flex-direction:column;gap:4px;padding:28px 14px 14px;flex:1}
+.витрина-тело b{font-size:1.02rem;line-height:1.25}
+.витрина-автор{color:var(--accent);font-size:.78rem;font-weight:620}
+.витрина-описание{color:var(--muted);font-size:.88rem;line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.витрина-тело .теги{margin-top:auto;padding-top:8px}
+.витрина-карточка .теги,.урок-карточка .теги{display:flex;flex-wrap:wrap;gap:5px;list-style:none;margin:0;padding:0}
+.витрина-карточка .теги li,.урок-карточка .теги li{font-size:.72rem;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--bg)}
+
+/* страница проекта */
+.проект-обложка{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;gap:48px;min-height:340px;padding:26px 0 36px;color:#fff;background:#0f1d4d var(--фон) center/cover}
+.проект-обложка::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,10,30,.5),rgba(6,10,30,.1) 40%,rgba(10,18,38,.95))}
+.проект-обложка>.wrap{display:flex;flex-direction:column;justify-content:space-between;flex:1;gap:48px}
+.проект-назад{align-self:flex-start;color:#dbe4ff;text-decoration:none;font-weight:600;font-size:.95rem;padding:6px 14px;border-radius:999px;background:rgba(8,16,40,.5);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px)}
+.проект-назад:hover{background:rgba(46,120,230,.5)}
+.проект-заголовок{display:flex;align-items:center;gap:20px}
+.проект-значок{flex:none;display:grid;place-items:center;width:88px;height:88px;font-size:3rem;border-radius:22px;background:rgba(10,18,38,.62);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(6px);box-shadow:0 12px 30px -12px #000}
+.проект-обложка h1{color:#fff;font-size:clamp(2rem,5.6vw,3.7rem);line-height:1.05;margin:0;text-shadow:0 2px 22px rgba(0,0,0,.5)}
+.проект-автор{margin:.35em 0 0;color:#d3def8;font-size:1.05rem}
+.проект-колонки{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:34px;align-items:start;padding-top:30px;padding-bottom:10px}
+.проект-кратко{font-size:1.22rem;line-height:1.5;margin:0 0 22px}
+.проект-снимки{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin:0 0 26px}
+.проект-снимки figure{margin:0}
+.проект-снимки img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+.проект-снимки figcaption{color:var(--muted);font-size:.85rem;margin-top:6px}
+.проект-описание h2{font-size:1.4rem;margin-top:1.6em}
+.проект-сведения{position:sticky;top:84px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--bg-soft)}
+.проект-сведения dl{margin:0 0 14px}
+.проект-сведения dl>div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.проект-сведения dt{color:var(--muted);font-size:.9rem;flex:none}
+.проект-сведения dd{margin:0;text-align:right;font-weight:600;font-size:.93rem;min-width:0;overflow-wrap:anywhere}
+.проект-сведения dd code{font-size:.78rem;font-weight:500;white-space:normal;text-align:left;display:block}
+.проект-сведения .теги{display:flex;flex-wrap:wrap;gap:5px;list-style:none;margin:0;padding:0}
+.проект-сведения .теги li{font-size:.76rem;padding:1px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--bg)}
+.проект-действия{display:grid;gap:10px;margin-top:16px}
+.проект-действия .button{text-align:center}
+.проект-действия .светлая{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.проект-действия .светлая:hover{border-color:var(--accent);background:var(--accent-soft)}
+.проект-код{margin:30px 0 60px}
+.проект-обозреватель{display:grid;grid-template-columns:270px minmax(0,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg-soft)}
+.дерево-файлов{padding:10px;border-right:1px solid var(--line);max-height:680px;overflow:auto;font-size:.92rem}
+.дерево-файлов summary{cursor:pointer;padding:5px 6px;font-weight:620;list-style:none}
+.дерево-файлов summary::-webkit-details-marker{display:none}
+.дерево-вложенное{margin-left:10px;padding-left:6px;border-left:1px solid var(--line)}
+.файл-ссылка{display:flex;gap:7px;align-items:flex-start;width:100%;text-align:left;font:inherit;font-size:.9rem;color:var(--ink);background:none;border:0;border-radius:7px;padding:5px 8px;cursor:pointer;overflow-wrap:anywhere}
+.ф-знак{flex:none}
+.файл-ссылка span:last-child{min-width:0}
+.файл-ссылка:hover{background:var(--accent-soft)}
+.файл-ссылка.выбран{background:var(--accent);color:var(--accent-ink)}
+.файлы-панели{min-width:0;background:var(--code-bg)}
+.файл-шапка{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:var(--bg-soft);border-bottom:1px solid var(--line)}
+.файл-имя b{display:block;font-family:var(--mono);font-size:.93rem;overflow-wrap:anywhere}
+.файл-имя span{color:var(--muted);font-size:.8rem}
+.файл-кнопки{display:flex;gap:8px;flex-wrap:wrap}
+.файл-пояснение{margin:0;padding:10px 14px;font-size:.92rem;color:var(--muted);background:var(--bg-soft);border-bottom:1px solid var(--line)}
+.файлы-панели .код-блок{margin:0;border-radius:0}
+.файлы-панели pre{margin:0;border-radius:0;max-height:660px;overflow:auto}
+@media (max-width:900px){
+  .проект-колонки{grid-template-columns:minmax(0,1fr)}
+  .проект-сведения{position:static;order:-1}
+  .проект-обозреватель{grid-template-columns:minmax(0,1fr)}
+  .дерево-файлов{border-right:0;border-bottom:1px solid var(--line);max-height:240px}
+  .проект-значок{width:64px;height:64px;font-size:2.1rem;border-radius:16px}
+  .проект-обложка{min-height:280px}
 }

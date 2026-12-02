@@ -39,6 +39,8 @@
     var открыто = меню.hidden;
     меню.hidden = !открыто;
     кнопка.setAttribute('aria-expanded', открыто ? 'true' : 'false');
+    var поиск = меню.querySelector('.ещё-поиск input');
+    if (открыто && поиск && window.innerWidth > 760) поиск.focus();
   });
   document.addEventListener('click', function (с) { if (!меню.contains(с.target)) закрыть(); });
   document.addEventListener('keydown', function (с) { if (с.key === 'Escape') { закрыть(); кнопка.focus(); } });
