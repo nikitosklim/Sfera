@@ -25,5 +25,24 @@
       к.textContent = раскрыта ? 'Свернуть' : подпись;
     });
   });
-  // Переход по ссылке-якорю на скрытую группу не нужен: карточки скрыты только после четвёртой.
+  // Витрина проектов: два ряда, «Ещё» открывает следующие два ряда.
+  Array.prototype.forEach.call(document.querySelectorAll('.витрина-проекты'), function (в) {
+    var сетка = в.querySelector('.витрина-сетка');
+    var к = в.querySelector('.витрина-ещё');
+    if (!сетка || !к) return;
+    var карточки = Array.prototype.slice.call(сетка.children);
+    var рядов = 2;
+    function колонок() {
+      var т = getComputedStyle(сетка).gridTemplateColumns;
+      return Math.max(1, т.split(' ').filter(Boolean).length);
+    }
+    function обновить() {
+      var видно = колонок() * рядов;
+      карточки.forEach(function (к2, i) { к2.classList.toggle('скрыта', i >= видно); });
+      к.hidden = видно >= карточки.length;
+    }
+    к.addEventListener('click', function () { рядов += 2; обновить(); });
+    window.addEventListener('resize', обновить);
+    обновить();
+  });
 })();

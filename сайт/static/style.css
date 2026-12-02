@@ -875,17 +875,17 @@ html{scroll-behavior:smooth}
 .группа-шапка h3{margin:0 0 .15em;font-size:1.35rem}
 .группа-шапка p{margin:0}
 .группа-счёт{font-size:.85rem;font-weight:620;color:var(--muted);padding:3px 12px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
-.уроки-карточки{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}
+.уроки-карточки{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:12px}
 .урок-карточка{display:flex;flex-direction:column;overflow:hidden;border-radius:16px;border:1px solid var(--line);background:var(--bg-soft);color:var(--ink);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
 .урок-карточка:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 16px 30px -18px #000}
 .урок-карточка.скрыта{display:none}
 .группа-уроков.раскрыта .урок-карточка.скрыта{display:flex}
-.урок-обложка{display:flex;align-items:flex-end;height:112px;padding:10px 12px;background:#0f1d4d var(--фон) center/cover;position:relative}
+.урок-обложка{display:flex;align-items:flex-end;height:78px;padding:8px 10px;background:#0f1d4d var(--фон) center/cover;position:relative}
 .урок-обложка::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,12,34,0) 30%,rgba(6,12,34,.7))}
-.урок-обложка em{position:relative;z-index:1;font-style:normal;font-weight:680;font-size:.82rem;color:#fff;background:rgba(8,16,40,.6);padding:2px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.28)}
-.урок-тело{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;flex:1}
-.урок-тело b{font-size:1.08rem;line-height:1.28}
-.урок-описание{color:var(--muted);font-size:.93rem;line-height:1.5}
+.урок-обложка em{position:relative;z-index:1;font-style:normal;font-weight:680;font-size:.74rem;color:#fff;background:rgba(8,16,40,.6);padding:2px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.28)}
+.урок-тело{display:flex;flex-direction:column;gap:4px;padding:11px 12px 12px;flex:1}
+.урок-тело b{font-size:.96rem;line-height:1.26}
+.урок-описание{color:var(--muted);font-size:.82rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .урок-тело .теги{margin-top:auto;padding-top:6px}
 .показать-все{margin:16px auto 0;display:block;background:transparent;color:var(--ink);border:1px solid var(--line)}
 .показать-все:hover{border-color:var(--accent);background:var(--accent-soft)}
@@ -960,3 +960,8 @@ html{scroll-behavior:smooth}
   .проект-значок{width:64px;height:64px;font-size:2.1rem;border-radius:16px}
   .проект-обложка{min-height:280px}
 }
+
+.витрина-карточка.скрыта{display:none}
+.витрина-ещё{margin:18px auto 0;display:block;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.витрина-ещё:hover{border-color:var(--accent);background:var(--accent-soft)}
+.витрина-ещё[hidden]{display:none}
