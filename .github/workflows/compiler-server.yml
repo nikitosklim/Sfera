@@ -33,7 +33,7 @@ jobs:
         run: |
           D=релиз/Sfera-Compiler-Linux
           mkdir -p "$D/bin" "$D/lib/sfera"
-          for N in запустить сфера_lsp сфера_пакеты сфера; do cp "target/release/$N" "$D/bin/$N"; done
+          for N in запустить сфера_lsp сфера_пакеты отладчик сфера; do cp "target/release/$N" "$D/bin/$N"; done
           cp -r стандартная_библиотека "$D/lib/sfera/стандартная_библиотека"
           strip "$D"/bin/* || true
           ldd "$D/bin/запустить" || true

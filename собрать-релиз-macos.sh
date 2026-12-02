@@ -40,7 +40,7 @@ APP="$OUT/Панель Сферы.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/bin" "$APP/Contents/Resources/lib/sfera"
 cp инструменты/панель-разработчика/панель_unix "$APP/Contents/MacOS/Sfera-Panel"
-for NAME in запустить сфера_lsp сфера_пакеты сфера; do cp "target/release/$NAME" "$APP/Contents/Resources/bin/$NAME"; done
+for NAME in запустить сфера_lsp сфера_пакеты отладчик сфера; do cp "target/release/$NAME" "$APP/Contents/Resources/bin/$NAME"; done
 cp examples/привет.код "$APP/Contents/Resources/bin/привет.код"
 cp README.md "$APP/Contents/Resources/README.md"
 cp инструменты/иконки/Sfera.icns "$APP/Contents/Resources/Sfera.icns"
@@ -63,7 +63,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-chmod +x "$APP/Contents/MacOS/Sfera-Panel" "$APP"/Contents/Resources/bin/запустить "$APP"/Contents/Resources/bin/сфера_lsp "$APP"/Contents/Resources/bin/сфера_пакеты "$APP"/Contents/Resources/bin/сфера
+chmod +x "$APP/Contents/MacOS/Sfera-Panel" "$APP"/Contents/Resources/bin/запустить "$APP"/Contents/Resources/bin/сфера_lsp "$APP"/Contents/Resources/bin/сфера_пакеты "$APP"/Contents/Resources/bin/отладчик "$APP"/Contents/Resources/bin/сфера
 
 # Подпись «ad hoc»: не заменяет подпись разработчика, но без неё на Apple Silicon приложение не запускается совсем.
 codesign --force --deep -s - "$APP" || echo "Предупреждение: codesign не сработал"
