@@ -965,3 +965,23 @@ html{scroll-behavior:smooth}
 .витрина-ещё{margin:18px auto 0;display:block;background:transparent;color:var(--ink);border:1px solid var(--line)}
 .витрина-ещё:hover{border-color:var(--accent);background:var(--accent-soft)}
 .витрина-ещё[hidden]{display:none}
+
+/* Обучение: компактные карточки курсов с картинкой слева */
+.курс-баннер{display:none}
+.курсы-пара{gap:16px}
+.курсы-пара .курс{display:grid;grid-template-columns:128px minmax(0,1fr);border-radius:16px}
+.курсы-пара .курс-баннер{display:block;position:relative;z-index:0;background:#0f1d4d url(/статика/course.svg) center/cover;border-right:1px solid rgba(255,255,255,.16)}
+.курсы-пара .курс-железо .курс-баннер{background:#06130f url(/статика/os-screen.png) left top/cover}
+.курсы-пара .курс-фон{filter:blur(6px)}
+.курсы-пара .курс-внутри{padding:16px 18px 18px}
+.курсы-пара .курс-метка{margin:0 0 8px;padding:2px 10px;font-size:.78rem}
+.курсы-пара .курс h3{font-size:1.2rem;margin:0 0 .3em}
+.курсы-пара .курс-описание{font-size:.86rem;line-height:1.45;margin:0 0 .8em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.курсы-пара .плейлист{gap:5px;margin-bottom:12px}
+.курсы-пара .плейлист a{padding:6px 10px;gap:10px;border-radius:10px}
+.курсы-пара .плейлист i{width:24px;height:24px;font-size:.82rem}
+.курсы-пара .плейлист b{font-size:.9rem;font-weight:620}
+.курсы-пара .плейлист small{display:none}
+.курсы-пара .плейлист-кнопка{padding:6px 10px;font-size:.86rem}
+.курсы-пара .button.big{padding:7px 18px;font-size:.92rem}
+@media (max-width:700px){.курсы-пара .курс{grid-template-columns:minmax(0,1fr)}.курсы-пара .курс-баннер{height:84px;border-right:0;border-bottom:1px solid rgba(255,255,255,.16)}}
