@@ -14,6 +14,7 @@ use std::process::{exit, Command, Stdio};
 use std::sync::mpsc::{channel, Sender};
 use std::thread;
 
+static ТИХО: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static ЭХО: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 const МЕТКА: &str = "СФЕРА_КОНЕЦ_ОТВЕТА";
@@ -185,6 +186,9 @@ fn перевести(строка: &str) -> Option<String> {
         || с.starts_with("Process ") && с.contains(" launched:")
         || с.starts_with("[New Thread") || с.starts_with("[Thread ") && с.contains("exited")
         || с.starts_with("Download failed")
+        || с.starts_with("target create")
+        || с.starts_with("Target ") && с.contains(" stopped.")
+        || с.contains("dyld`") || с.contains("libdyld") || с.contains("libc.so") || с.contains("`_start") || с.contains("__libc_start")
         || с.starts_with("This GDB supports auto-downloading")
         || с.starts_with("Enable debuginfod")
         || с.starts_with("Debuginfod has been")
@@ -234,6 +238,14 @@ fn перевести(строка: &str) -> Option<String> {
         return None;
     }
     if с.contains("stop reason = breakpoint") || с.contains("stop reason = step over") || с.contains("stop reason = step in") || с.contains("stop reason = step out") {
+        let mut с = с.clone();
+        for ключ in [", queue = '", ", name = '"] {
+            if let Some(п) = с.find(ключ) {
+                if let Some(к) = с[п + ключ.len()..].find('\'') {
+                    с = format!("{}{}", &с[..п], &с[п + ключ.len() + к + 1..]);
+                }
+            }
+        }
         return Some(с.replace("* thread", "  поток").replace("stop reason = ", "причина: ").replace("breakpoint", "остановка").replace("step over", "шаг").replace("step in", "внутрь").replace("step out", "наружу"));
     }
     if с.starts_with("The program is not being run") || с.contains("No process") || с.contains("invalid process") || с.contains("There is no process") || с.contains("is not being run") {
@@ -373,11 +385,17 @@ fn читать_поток<Р: Read + Send + 'static>(поток: Р, готов
                 Ok(_) => {
                     let строка = String::from_utf8_lossy(&буфер).to_string();
                     if строка.contains(МЕТКА) {
-                        let _ = готово.send(());
+                        // эхо самой команды («platform shell echo …») меткой конца не считается
+                        if !строка.contains("echo ") {
+                            let _ = готово.send(());
+                        }
                         continue;
                     }
                     let чистая = строка.trim_end_matches(&['\r', '\n'][..]).trim_start_matches("(null)").trim_start_matches("(lldb) ").trim_start().to_string();
                     if ЭХО.lock().map(|э| э.iter().any(|к| *к == чистая)).unwrap_or(false) {
+                        continue;
+                    }
+                    if ТИХО.load(std::sync::atomic::Ordering::Relaxed) {
                         continue;
                     }
                     if let Some(р) = перевести(&чистая) {
@@ -527,6 +545,7 @@ fn main() {
             }
         }
     }
+    ТИХО.store(true, std::sync::atomic::Ordering::Relaxed);
     послать(&mut вход, if движок == Движок::Гдб { "kill" } else { "process kill" });
     послать(&mut вход, "quit");
     drop(вход);
