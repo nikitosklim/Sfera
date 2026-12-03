@@ -235,7 +235,15 @@ fn main() {
 /// без линковки в исполняемый файл, без запуска; см. Кодогенератор::
 /// сгенерировать_программу, параметр библиотечный_режим).
 fn разобрать_аргументы_командной_строки() -> (String, bool, bool, Vec<String>, Option<String>, Option<String>, Option<String>, bool, bool) {
-    let аргументы: Vec<String> = std::env::args().collect();
+    // Русские названия параметров приравниваются к прежним латинским.
+    let аргументы: Vec<String> = std::env::args()
+        .map(|а| match а.as_str() {
+            "--системная-папка-андроид" => "--android-sysroot".to_string(),
+            "--библиотека-андроид" => "--android-so".to_string(),
+            "--помощь" => "--help".to_string(),
+            _ => а,
+        })
+        .collect();
 
     let программа = аргументы.first().cloned().unwrap_or_else(|| "запустить".to_string());
     let остальные: Vec<&String> = аргументы.iter().skip(1).collect();
@@ -359,7 +367,7 @@ fn разобрать_аргументы_командной_строки() -> (S
                 индекс += 2;
                 continue;
             } else {
-                eprintln!("Флаг --android-sysroot требует путь к sysroot из Android NDK после себя.\n");
+                eprintln!("Флаг --системная-папка-андроид требует путь к sysroot из Android NDK после себя.\n");
                 вывести_подсказку(&программа);
                 std::process::exit(1);
             }
@@ -483,7 +491,7 @@ fn слинковать_исполняемый_файл(путь_o: &str, имя
                 Some(путь) => путь,
                 None => {
                     eprintln!(
-                        "Компиляция под Android требует флаг --android-sysroot ПУТЬ —\n\
+                        "Компиляция под Android требует флаг --системная-папка-андроид ПУТЬ —\n\
                          путь к папке \"sysroot\" из настоящего Android NDK\n\
                          (toolchains/llvm/prebuilt/linux-x86_64/sysroot/)."
                     );
