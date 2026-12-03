@@ -108,6 +108,8 @@ with zipfile.ZipFile(os.path.join(t, "base.apk"), "a") as z:
         z.write(so, "lib/arm64-v8a/" + os.path.basename(so), zipfile.ZIP_STORED)
     z.write(font, "assets/font.ttf", zipfile.ZIP_DEFLATED)
     z.write(mono, "assets/mono.ttf", zipfile.ZIP_DEFLATED)
+    # Фон главной страницы: сцена «Тайга» с сайта, 540x960.
+    z.write("инструменты/android/apk/assets/fon.bmp", "assets/fon.bmp", zipfile.ZIP_DEFLATED)
 PYEND
 cp "$T/base.apk" "$OUT/Sfera-App-Template.apk"
 if [ -f target/release/сфера_apk ]; then
