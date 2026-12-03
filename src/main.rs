@@ -248,6 +248,12 @@ fn разобрать_аргументы_командной_строки() -> (S
     let программа = аргументы.first().cloned().unwrap_or_else(|| "запустить".to_string());
     let остальные: Vec<&String> = аргументы.iter().skip(1).collect();
 
+    // Версия компилятора: по ней панель понимает, какой компилятор установлен.
+    if остальные.iter().any(|а| а.as_str() == "--версия" || а.as_str() == "--version") {
+        println!("Сфера {}", env!("CARGO_PKG_VERSION"));
+        std::process::exit(0);
+    }
+
     if остальные.iter().any(|а| а.as_str() == "-h" || а.as_str() == "--help") {
         вывести_подсказку(&программа);
         std::process::exit(0);

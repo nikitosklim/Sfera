@@ -1,0 +1,176 @@
+name: Сборка компилятора
+
+# Выпуск компилятора: метка compiler-vВЕРСИЯ (её ставит инструменты/выпуск/выпустить-компилятор.sh).
+# Собирает только компилятор со стандартной библиотекой, без панелей:
+# Linux, Windows, macOS (Apple Silicon и Intel). Публикует релиз с описанием из коммитов.
+# Панель Сферы читает такие релизы и предлагает обновить компилятор.
+# Запуск вручную (Run workflow) собирает архивы как артефакты, без публикации релиза.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["compiler-v[0-9]*"]
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Установка LLVM 18
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
+          echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm18.list
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries
+          for i in 1 2 3 4; do
+            if sudo apt-get update && sudo apt-get install -y --fix-missing llvm-18-dev libpolly-18-dev libzstd-dev libffi-dev zlib1g-dev libxml2-dev clang-18 xz-utils; then
+              exit 0
+            fi
+            echo "Попытка $i не удалась, повторяем"
+            sleep 20
+          done
+          exit 1
+      - name: Сборка
+        env:
+          LLVM_SYS_180_PREFIX: /usr/lib/llvm-18
+        run: cargo build --release
+      - name: Упаковка
+        run: |
+          D=релиз/Sfera-Compiler-Linux
+          mkdir -p "$D/bin" "$D/lib/sfera"
+          for N in запустить сфера_lsp сфера_пакеты отладчик сфера; do cp "target/release/$N" "$D/bin/$N"; done
+          cp -r стандартная_библиотека "$D/lib/sfera/стандартная_библиотека"
+          strip "$D"/bin/* || true
+          "$D/bin/запустить" --версия | tee "$D/версия.txt"
+          tar -cJf релиз/Sfera-Compiler-Linux.tar.xz -C релиз Sfera-Compiler-Linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-linux
+          path: релиз/Sfera-Compiler-Linux.tar.xz
+
+  macos-arm:
+    name: macOS (Apple Silicon)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Установка зависимостей
+        run: |
+          brew install llvm@18 zstd zlib libxml2 libffi
+          echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
+          echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"
+          echo "MACOSX_DEPLOYMENT_TARGET=11.0" >> "$GITHUB_ENV"
+      - name: Сборка
+        run: cargo build --release
+      - name: Упаковка
+        run: |
+          D=релиз/Sfera-Compiler-macOS-ARM
+          mkdir -p "$D/bin" "$D/lib/sfera"
+          for N in запустить сфера_lsp сфера_пакеты отладчик сфера; do cp "target/release/$N" "$D/bin/$N"; done
+          cp -r стандартная_библиотека "$D/lib/sfera/стандартная_библиотека"
+          "$D/bin/запустить" --версия | tee "$D/версия.txt"
+          tar -czf релиз/Sfera-Compiler-macOS-ARM.tar.gz -C релиз Sfera-Compiler-macOS-ARM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-macos-arm
+          path: релиз/Sfera-Compiler-macOS-ARM.tar.gz
+
+  macos-intel:
+    name: macOS (Intel)
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v5
+      - name: Установка зависимостей
+        run: |
+          brew install llvm@18 zstd zlib libxml2 libffi
+          echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
+          echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"
+          echo "MACOSX_DEPLOYMENT_TARGET=11.0" >> "$GITHUB_ENV"
+      - name: Сборка
+        run: cargo build --release
+      - name: Упаковка
+        run: |
+          D=релиз/Sfera-Compiler-macOS-Intel
+          mkdir -p "$D/bin" "$D/lib/sfera"
+          for N in запустить сфера_lsp сфера_пакеты отладчик сфера; do cp "target/release/$N" "$D/bin/$N"; done
+          cp -r стандартная_библиотека "$D/lib/sfera/стандартная_библиотека"
+          "$D/bin/запустить" --версия | tee "$D/версия.txt"
+          tar -czf релиз/Sfera-Compiler-macOS-Intel.tar.gz -C релиз Sfera-Compiler-macOS-Intel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-macos-intel
+          path: релиз/Sfera-Compiler-macOS-Intel.tar.gz
+
+  windows:
+    name: Windows (x86-64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Окружение и сборка — теми же скриптами, что и для панели, они уже проверены на этом раннере.
+      - name: Установка окружения и сборка
+        shell: pwsh
+        env:
+          RUST_BACKTRACE: "1"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\установить-windows.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($имя in 'LLVM_SYS_180_PREFIX', 'SFERA_LIB_PATHS', 'SFERA_PTHREAD_WIN_O') {
+            $значение = [Environment]::GetEnvironmentVariable($имя, 'User')
+            if ($значение) { Set-Item -Path "env:$имя" -Value $значение }
+          }
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\собрать-релиз-windows.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Из готового архива панели берём только компилятор: папки bin и lib.
+      - name: Упаковка компилятора
+        shell: pwsh
+        run: |
+          $Исходная = 'релиз/Sfera-Panel-Windows'
+          $Папка = 'релиз/Sfera-Compiler-Windows'
+          if (Test-Path $Папка) { Remove-Item -Recurse -Force $Папка }
+          New-Item -ItemType Directory -Force -Path $Папка | Out-Null
+          Copy-Item -Recurse "$Исходная/bin" "$Папка/bin"
+          Copy-Item -Recurse "$Исходная/lib" "$Папка/lib"
+          $версия = & "$Папка/bin/запустить.exe" --версия
+          [System.IO.File]::WriteAllText("$Папка/версия.txt", $версия, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host $версия
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $Архив = (Resolve-Path 'релиз').Path + '\Sfera-Compiler-Windows.zip'
+          if (Test-Path $Архив) { Remove-Item -Force $Архив }
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $Папка).Path, $Архив, [System.IO.Compression.CompressionLevel]::Optimal, $true, [System.Text.Encoding]::UTF8)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-windows
+          path: релиз/Sfera-Compiler-Windows.zip
+          compression-level: 0
+
+  publish:
+    name: Публикация релиза
+    needs: [linux, macos-arm, macos-intel, windows]
+    # Релиз публикуется, даже если одна платформа не собралась: остальные не пропадают.
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && (needs.linux.result == 'success' || needs.macos-arm.result == 'success' || needs.macos-intel.result == 'success' || needs.windows.result == 'success') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: собранное
+          merge-multiple: true
+      - name: Суммы и описание
+        run: |
+          cd собранное && sha256sum Sfera-Compiler-* > ../суммы.txt && cd ..
+          cat суммы.txt
+          bash инструменты/выпуск/заметки-релиза.sh "${GITHUB_REF_NAME}" > заметки.md
+          cat заметки.md
+      - name: Релиз на GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Компилятор ${{ github.ref_name }}
+          body_path: заметки.md
+          files: |
+            собранное/Sfera-Compiler-*
+            суммы.txt
