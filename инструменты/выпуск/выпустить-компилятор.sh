@@ -44,7 +44,8 @@ git fetch -q origin main
 read -r -p "Выпустить $NEWTAG? [д/Н] " ANSWER
 case "$ANSWER" in д|Д|y|Y) ;; *) echo "Отменено."; exit 1 ;; esac
 
-sed -i.bak "0,/^version = \".*\"/s//version = \"$NEWTAG\"/" Cargo.toml && rm -f Cargo.toml.bak
+perl -i -pe 'if (!$done && /^version = "/) { s/"[^"]*"/"'"$NEWTAG"'"/; $done = 1 }' Cargo.toml
+[ "$(grep -m1 '^version' Cargo.toml)" = "version = \"$NEWTAG\"" ] || { echo "Не удалось поменять версию в Cargo.toml."; exit 1; }
 cargo update -p sfera --offline >/dev/null 2>&1 || cargo metadata --format-version 1 >/dev/null
 git add Cargo.toml Cargo.lock
 git commit -q -m "Версия $NEWTAG"
