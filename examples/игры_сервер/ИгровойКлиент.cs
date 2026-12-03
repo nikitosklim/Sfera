@@ -21,7 +21,7 @@ public class ИгровойКлиент : MonoBehaviour
     public string Токен { get; private set; } = "";
 
     [Serializable] class Ответ { public bool успешно; public string сообщение; public string токен; public string данные; public int лучший; public bool новое; }
-    [Serializable] class Строка { public string имя; public int очки; }
+    [Serializable] public class Строка { public string имя; public int очки; }
     [Serializable] class Лидеры { public bool успешно; public Строка[] лучшие; }
     [Serializable] class Список { public bool успешно; public string[] список; }
 
