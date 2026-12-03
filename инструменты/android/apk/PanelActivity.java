@@ -14,6 +14,13 @@ public class PanelActivity extends SDLActivity {
         return new String[] { "SDL2", "SDL2_ttf", "main" };
     }
 
+    /** «Назад» отдаём панели (закрыть меню, скрыть клавиатуру, вернуться), а не закрываем окно. */
+    @Override
+    public void onBackPressed() {
+        SDLActivity.onNativeKeyDown(android.view.KeyEvent.KEYCODE_BACK);
+        SDLActivity.onNativeKeyUp(android.view.KeyEvent.KEYCODE_BACK);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
