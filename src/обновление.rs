@@ -35,6 +35,20 @@ pub fn имя_архива() -> Result<String, String> {
     Ok(format!("Sfera-Compiler-{}.{}", метка, расширение))
 }
 
+/// Описание релиза без разметки Markdown, для окна панели: заголовки словами, пункты с точкой.
+pub fn простой_текст(описание: &str) -> String {
+    let mut строки: Vec<String> = Vec::new();
+    for с in описание.lines() {
+        let с = с.trim_end();
+        if с.starts_with("## ") { continue; }
+        if let Some(з) = с.strip_prefix("### ") { строки.push(format!("{}:", з)); continue; }
+        if let Some(п) = с.strip_prefix("- ") { строки.push(format!("• {}", п)); continue; }
+        if с.is_empty() && строки.last().map(|п| п.is_empty()).unwrap_or(true) { continue; }
+        строки.push(с.to_string());
+    }
+    строки.join("\n").trim().to_string()
+}
+
 pub fn номер(версия: &str) -> (u64, u64, u64) {
     let части: Vec<u64> = версия.split('.').map(|ч| ч.trim().parse().unwrap_or(0)).collect();
     (*части.first().unwrap_or(&0), *части.get(1).unwrap_or(&0), *части.get(2).unwrap_or(&0))
