@@ -2,7 +2,7 @@ name: Сборка компилятора
 
 # Выпуск компилятора: метка compiler-vВЕРСИЯ (её ставит инструменты/выпуск/выпустить-компилятор.sh).
 # Собирает только компилятор со стандартной библиотекой, без панелей:
-# Linux, Windows, macOS (Apple Silicon и Intel). Публикует релиз с описанием из коммитов.
+# Linux, Windows, macOS (Apple Silicon и Intel) и Android (архив для панели на телефоне). Публикует релиз с описанием из коммитов.
 # Панель Сферы читает такие релизы и предлагает обновить компилятор.
 # Запуск вручную (Run workflow) собирает архивы как артефакты, без публикации релиза.
 on:
@@ -146,11 +146,57 @@ jobs:
           path: релиз/Sfera-Compiler-Windows.zip
           compression-level: 0
 
+  android:
+    name: Android (ARM64)
+    # Как и в выпуске панели: если не вышло, остальные архивы всё равно попадут в релиз.
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    # Первый запуск собирает LLVM под Android (1–2 часа) и кладёт его в кэш, дальше несколько минут.
+    # Кэш общий с «Компилятор для Android» и выпуском панели.
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+      - name: Освобождаем место на диске
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Установка зависимостей
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm-18-dev libpolly-18-dev libzstd-dev libffi-dev zlib1g-dev libxml2-dev clang cmake ninja-build
+      - name: Кэш LLVM под Android
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: релиз/android-llvm
+          key: android-llvm-18.1.3-api23-v1-${{ hashFiles('собрать-android-компилятор.sh') }}
+      - name: Сборка LLVM, lld и libffi под Android
+        run: bash -x ./собрать-android-компилятор.sh llvm
+      - name: Сохранить кэш LLVM
+        if: always() && steps.cache.outputs.cache-hit != 'true' && hashFiles('релиз/android-llvm/install/lib/libLLVMCore.a') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: релиз/android-llvm
+          key: android-llvm-18.1.3-api23-v1-${{ hashFiles('собрать-android-компилятор.sh') }}
+      - name: Сборка компилятора Сферы под Android
+        env:
+          RUST_BACKTRACE: "1"
+        run: bash -x ./собрать-android-компилятор.sh compiler
+      - name: Упаковщик APK под Android
+        run: bash -x ./собрать-android-упаковщик.sh
+      - name: Архив компилятора для панели на телефоне
+        run: bash -x ./собрать-android-архив.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-android
+          path: релиз/Sfera-Compiler-Android.zip
+          compression-level: 0
+
   publish:
     name: Публикация релиза
-    needs: [linux, macos-arm, macos-intel, windows]
+    needs: [linux, macos-arm, macos-intel, windows, android]
     # Релиз публикуется, даже если одна платформа не собралась: остальные не пропадают.
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && (needs.linux.result == 'success' || needs.macos-arm.result == 'success' || needs.macos-intel.result == 'success' || needs.windows.result == 'success') }}
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && (needs.linux.result == 'success' || needs.macos-arm.result == 'success' || needs.macos-intel.result == 'success' || needs.windows.result == 'success' || needs.android.result == 'success') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
