@@ -27,6 +27,107 @@ public class PanelActivity extends SDLActivity {
         // Запросы панели к сайту (каталог пакетов, вход, обновления) выполняет этот мост.
         NetBridge.start(new File(getFilesDir(), "net"));
         watchInstall();
+        watchPick();
+    }
+
+    // ---- «Загрузить» в проекте: системный выбор файла, копия в папку проекта ----
+    private static final int REQUEST_PICK = 4711;
+    private volatile String pickTarget = "";
+
+    /** Панель кладёт в files/net/pick.go путь папки; здесь открывается выбор файла. */
+    private void watchPick() {
+        final File req = new File(getFilesDir(), "net/pick.go");
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                while (true) {
+                    try {
+                        if (req.exists()) {
+                            final String dir = readText(req).trim();
+                            req.delete();
+                            pickTarget = dir;
+                            runOnUiThread(new Runnable() {
+                                @Override public void run() {
+                                    try {
+                                        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                                        i.setType("*/*");
+                                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                                        startActivityForResult(i, REQUEST_PICK);
+                                    } catch (Throwable e) {
+                                        writePickDone("");
+                                    }
+                                }
+                            });
+                        }
+                        Thread.sleep(300);
+                    } catch (InterruptedException e) {
+                        return;
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+        }, "sfera-pick");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void writePickDone(String name) {
+        try {
+            File out = new File(getFilesDir(), "net/pick.done");
+            java.io.FileOutputStream o = new java.io.FileOutputStream(out);
+            try { o.write(name.getBytes(StandardCharsets.UTF_8)); } finally { o.close(); }
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private static String safeName(String raw) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c == ' ') b.append('_');
+            else if (c == '/' || c == '\\' || c == '"' || c == '\'' || c == '$' || c == '`' || c == '*' || c == '?'
+                    || c == ';' || c == '&' || c == '|' || c == '<' || c == '>') continue;
+            else b.append(c);
+        }
+        String s = b.toString();
+        while (s.startsWith(".")) s = s.substring(1);
+        return s.length() == 0 ? "файл" : s;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_PICK) {
+            super.onActivityResult(requestCode, resultCode, data);
+            return;
+        }
+        String done = "";
+        try {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pickTarget.length() > 0) {
+                Uri uri = data.getData();
+                String name = null;
+                android.database.Cursor c = getContentResolver().query(uri, new String[] { "_display_name" }, null, null, null);
+                if (c != null) {
+                    try { if (c.moveToFirst()) name = c.getString(0); } finally { c.close(); }
+                }
+                if (name == null) name = uri.getLastPathSegment();
+                name = safeName(name == null ? "файл" : name);
+                File dir = new File(pickTarget);
+                dir.mkdirs();
+                java.io.InputStream in = getContentResolver().openInputStream(uri);
+                java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, name));
+                try {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                } finally {
+                    out.close();
+                    in.close();
+                }
+                done = name;
+            }
+        } catch (Throwable e) {
+            done = "";
+        }
+        writePickDone(done);
     }
 
     /**
