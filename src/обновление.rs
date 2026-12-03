@@ -185,8 +185,20 @@ fn установить_в(релиз: &Релиз, корень: &Path, раб�
         }
     }
     let библиотека = корень.join("lib").join("sfera").join("стандартная_библиотека");
-    let старая_библиотека = корень.join("lib").join("sfera").join("стандартная_библиотека.старая");
-    let _ = fs::remove_dir_all(&старая_библиотека);
+    // Прежняя версия сохраняется в «.предыдущая», чтобы можно было вернуться командой `сфера обновить --откатить`.
+    let резерв = корень.join(".предыдущая");
+    let _ = fs::remove_dir_all(&резерв);
+    fs::create_dir_all(резерв.join("bin")).map_err(|e| format!("не удалось создать резервную копию: {}", e))?;
+    if let Ok(записи) = fs::read_dir(&bin) {
+        for з in записи.flatten() {
+            if з.path().is_file() {
+                fs::copy(з.path(), резерв.join("bin").join(з.file_name())).map_err(|e| format!("не удалось сохранить прежнюю версию: {}", e))?;
+            }
+        }
+    }
+    let _ = fs::write(резерв.join("версия.txt"), текущая_версия());
+    let старая_библиотека = резерв.join("lib").join("sfera").join("стандартная_библиотека");
+    fs::create_dir_all(старая_библиотека.parent().unwrap()).map_err(|e| format!("не удалось создать резервную копию: {}", e))?;
 
     let mut переименованные: Vec<(PathBuf, PathBuf)> = Vec::new();
     let результат = (|| -> Result<(), String> {
@@ -216,4 +228,64 @@ fn установить_в(релиз: &Релиз, корень: &Path, раб�
     }
     if !cfg!(windows) { for (_, резерв) in &переименованные { if резерв.extension().map(|р| р == "old").unwrap_or(false) { let _ = fs::remove_file(резерв); } } }
     Ok(())
+}
+
+/// Версия, к которой можно вернуться (если после обновления осталась резервная копия).
+pub fn версия_отката() -> Option<String> {
+    let корень = корень_установки().ok()?;
+    let текст = fs::read_to_string(корень.join(".предыдущая").join("версия.txt")).ok()?;
+    let версия = текст.trim().to_string();
+    if версия.is_empty() || !корень.join(".предыдущая").join("bin").is_dir() { None } else { Some(версия) }
+}
+
+/// Возвращает прежнюю версию компилятора из резервной копии. Возвращает версию, к которой вернулись.
+pub fn откатить() -> Result<String, String> {
+    let корень = корень_установки()?;
+    let версия = версия_отката().ok_or("прежней версии нет: откатываться не к чему (резервная копия остаётся после обновления)")?;
+    let резерв = корень.join(".предыдущая");
+    let bin = корень.join("bin");
+    for з in fs::read_dir(резерв.join("bin")).map_err(|e| e.to_string())?.flatten() {
+        let цель = bin.join(з.file_name());
+        if цель.exists() {
+            let старый = bin.join(format!("{}.old", з.file_name().to_string_lossy()));
+            let _ = fs::remove_file(&старый);
+            fs::rename(&цель, &старый).map_err(|e| format!("не удалось заменить {}: {}", цель.display(), e))?;
+        }
+        fs::copy(з.path(), &цель).map_err(|e| format!("не удалось вернуть {}: {}", цель.display(), e))?;
+    }
+    let библиотека = корень.join("lib").join("sfera").join("стандартная_библиотека");
+    let сохранённая = резерв.join("lib").join("sfera").join("стандартная_библиотека");
+    if сохранённая.is_dir() {
+        let _ = fs::remove_dir_all(&библиотека);
+        fs::rename(&сохранённая, &библиотека).map_err(|e| format!("не удалось вернуть стандартную библиотеку: {}", e))?;
+    }
+    let _ = fs::remove_dir_all(&резерв);
+    if !cfg!(windows) {
+        if let Ok(записи) = fs::read_dir(&bin) {
+            for з in записи.flatten() {
+                if з.path().extension().map(|р| р == "old").unwrap_or(false) { let _ = fs::remove_file(з.path()); }
+            }
+        }
+    }
+    Ok(версия)
+}
+
+/// Журнал изменений: последние релизы компилятора с описанием.
+pub fn журнал(сколько: usize) -> Result<String, String> {
+    let адрес = std::env::var("SFERA_RELEASES_URL").unwrap_or_else(|_| АДРЕС_РЕЛИЗОВ.to_string());
+    let текст = скачать_текст(&адрес)?;
+    let json: serde_json::Value = serde_json::from_str(&текст).map_err(|e| format!("ответ GitHub не разобран: {}", e))?;
+    let список = json.as_array().ok_or("ответ GitHub не похож на список релизов")?;
+    let mut выпуски: Vec<((u64, u64, u64), String)> = Vec::new();
+    for р in список {
+        if р["draft"].as_bool().unwrap_or(false) { continue; }
+        let Some(версия) = р["tag_name"].as_str().and_then(|м| м.strip_prefix(ПРЕФИКС_МЕТКИ)) else { continue };
+        let дата: String = р["published_at"].as_str().unwrap_or("").chars().take(10).collect();
+        let описание = простой_текст(р["body"].as_str().unwrap_or(""));
+        let шапка = if дата.is_empty() { format!("Версия {}", версия) } else { format!("Версия {} ({})", версия, дата) };
+        выпуски.push((номер(версия), format!("{}\n{}", шапка, описание)));
+    }
+    выпуски.sort_by(|а, б| б.0.cmp(&а.0));
+    if выпуски.is_empty() { return Ok("Релизов компилятора пока нет.".to_string()); }
+    Ok(выпуски.into_iter().take(сколько).map(|в| в.1).collect::<Vec<_>>().join("\n\n"))
 }
