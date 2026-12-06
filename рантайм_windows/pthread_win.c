@@ -162,6 +162,32 @@ int pthread_cond_wait(void *c, void *m) {
  * ресурсов (в отличие от CRITICAL_SECTION) — безопасный no-op, но
  * функция всё равно должна существовать, раз codegen.rs её вызывает
  * (канал<T>.освободить()). */
+/* clock_gettime: codegen.rs вызывает её для монотонного времени и для
+ * случайной соли (хеш, игровой токен). В Windows (UCRT) такой функции нет —
+ * без неё линковка падала с "undefined symbol: clock_gettime".
+ * Часы: 0 — реальное время (CLOCK_REALTIME), остальные — монотонное
+ * (CLOCK_MONOTONIC == 1). Структура timespec — два 64-битных числа:
+ * секунды и наносекунды, как ждёт codegen.rs (16 байт). */
+int clock_gettime(int часы, void *результат) {
+    long long *поля = (long long *)результат;
+    if (часы == 0) {
+        FILETIME ft;
+        unsigned long long т;
+        GetSystemTimePreciseAsFileTime(&ft);
+        т = ((unsigned long long)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+        т -= 116444736000000000ULL; /* от 1601 к 1970 году, в долях по 100 нс */
+        поля[0] = (long long)(т / 10000000ULL);
+        поля[1] = (long long)((т % 10000000ULL) * 100ULL);
+    } else {
+        LARGE_INTEGER частота, счёт;
+        QueryPerformanceFrequency(&частота);
+        QueryPerformanceCounter(&счёт);
+        поля[0] = счёт.QuadPart / частота.QuadPart;
+        поля[1] = (long long)(((счёт.QuadPart % частота.QuadPart) * 1000000000LL) / частота.QuadPart);
+    }
+    return 0;
+}
+
 int pthread_cond_destroy(void *c) {
     (void)c;
     return 0;
