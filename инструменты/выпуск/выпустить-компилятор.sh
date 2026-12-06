@@ -47,7 +47,12 @@ case "$ANSWER" in д|Д|y|Y) ;; *) echo "Отменено."; exit 1 ;; esac
 perl -i -pe 'if (!$done && /^version = "/) { s/"[^"]*"/"'"$NEWTAG"'"/; $done = 1 }' Cargo.toml
 [ "$(grep -m1 '^version' Cargo.toml)" = "version = \"$NEWTAG\"" ] || { echo "Не удалось поменять версию в Cargo.toml."; exit 1; }
 cargo update -p sfera --offline >/dev/null 2>&1 || cargo metadata --format-version 1 >/dev/null
-git add Cargo.toml Cargo.lock
+# Версия панелей хранится в трёх файлах отдельно от Cargo.toml: поднимаем вместе, чтобы
+# имена установщиков и проверка обновлений на сайте совпадали с версией выпуска.
+for PANELFILE in инструменты/панель-разработчика/панель.код инструменты/панель-разработчика/панель_unix.код инструменты/панель-разработчика/панель_windows.код; do
+  perl -i -pe 'if (!$done && /вернуть "[0-9]+\.[0-9]+\.[0-9]+";/) { s/"[0-9]+\.[0-9]+\.[0-9]+"/"'"$NEWTAG"'"/; $done = 1 }' "$PANELFILE"
+done
+git add Cargo.toml Cargo.lock инструменты/панель-разработчика/панель.код инструменты/панель-разработчика/панель_unix.код инструменты/панель-разработчика/панель_windows.код
 git commit -q -m "Версия $NEWTAG"
 git tag -a "$TAG" -m "Компилятор $NEWTAG"
 git push origin main "$TAG"
