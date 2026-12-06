@@ -85,6 +85,11 @@ if (-not (Test-Path $Pthread)) {
 }
 Copy-Item $Pthread (Join-Path $Папка "lib\sfera\pthread_win.o")
 
+# Стандартная библиотека Сферы: без неё не собирается ни одна программа с импортами.
+$Стд = Join-Path $Корень "стандартная_библиотека"
+if (-not (Test-Path $Стд)) { Остановить "нет папки стандартная_библиотека в корне репозитория" }
+Copy-Item -Recurse $Стд (Join-Path $Папка "lib\sfera\стандартная_библиотека")
+
 # DLL графики (SDL2, SDL2_ttf и их зависимости) — рядом с панелью.
 $Dll = Get-ChildItem -Path (Join-Path $ЛокальнаяСфера "bin") -Filter "*.dll" -ErrorAction SilentlyContinue
 if (-not $Dll) { Остановить "в $ЛокальнаяСфера\bin нет DLL SDL2 — сначала запусти установить-windows.ps1" }
@@ -99,7 +104,7 @@ $Читай = @"
 3. Открой НОВОЕ окно PowerShell и проверь:   запустить --help
    Свой файл:   запустить мой_файл.код
 
-Для сборки программ нужен clang (LLVM): https://github.com/llvm/llvm-project/releases
+Для сборки программ нужны clang (LLVM) и сборочные инструменты Visual Studio; панель ставит их кнопкой «Установить всё нужное» на странице «Среда».
 Исходный код и документация: https://github.com/nikitosklim/Sfera
 "@
 [System.IO.File]::WriteAllText((Join-Path $Папка "ЧИТАЙ_МЕНЯ.txt"), $Читай, (New-Object System.Text.UTF8Encoding($true)))
