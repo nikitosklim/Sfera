@@ -68,8 +68,8 @@ fi
   shchelk() { echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.8; }
   dvoynoy() { echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 0.3; echo "mouse_button 1"; sleep 0.2; echo "mouse_button 0"; sleep 1.5; }
   # «Пуск» → пункт «О системе» (открывается окно) → кнопка закрытия окна (фокус возвращается в Терминал)
-  idti 20 16; shchelk
-  idti 60 138; shchelk
+  idti 15 12; shchelk
+  idti 60 130; shchelk
   idti 674 103; shchelk
   # Проводник: двойной щелчок по значку «Файлы», «Создать» и имя «тест», двойной щелчок по новому файлу (откроется Редактор),
   # текст «мир» и Ф2 (сохранить), затем кнопка «Терминал» на верхней панели и команда «показать тест»
@@ -78,29 +78,29 @@ fi
   for K in n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
   idti 250 158; dvoynoy
   for K in v b h f2; do echo "sendkey $K"; sleep 0.2; done; sleep 1
-  idti 60 16; shchelk
+  idti 43 12; shchelk
   for K in g j r f p f n m spc n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
   # «Настройки»: Пуск → пункт «Настройки», цвет акцента (зелёный) и обои (фиолетовые), затем кнопка «Терминал» на верхней панели
-  idti 20 16; shchelk
-  idti 60 166; shchelk
+  idti 15 12; shchelk
+  idti 60 158; shchelk
   idti 284 188; shchelk
   idti 464 250; shchelk
-  idti 60 16; shchelk
+  idti 43 12; shchelk
   # значки: перетаскиваем значок «Терминал» на другое место сетки и ставим ярлык файла кнопкой «На стол»
   idti 45 64; echo "mouse_button 1"; sleep 0.3; echo "mouse_move 20 20"; sleep 0.5; echo "mouse_move 20 50"; sleep 0.5; echo "mouse_move 20 25"; sleep 0.5; echo "mouse_button 0"; sleep 1
   # «Приложения»: Пуск → пункт «Приложения», кнопка «Файлы» на панели, перетаскиваем файл из списка в окно «Приложения»,
   # затем кнопка «На стол» (значок приложения появляется на рабочем столе)
-  idti 20 16; shchelk
-  idti 60 194; shchelk
-  idti 96 16; shchelk
+  idti 15 12; shchelk
+  idti 60 186; shchelk
+  idti 69 12; shchelk
   idti 250 158; echo "mouse_button 1"; sleep 0.3; echo "mouse_move 100 40"; sleep 0.5; echo "mouse_move 100 40"; sleep 0.5; echo "mouse_move 5 5"; sleep 0.5; echo "mouse_button 0"; sleep 1
   idti 530 433; shchelk
   # «Устройства»: Пуск → пункт «Устройства» (перебор шины СПК), затем кнопка «Терминал» на верхней панели
-  idti 20 16; shchelk
-  idti 60 222; shchelk
+  idti 15 12; shchelk
+  idti 60 214; shchelk
   sleep 3
   # потом «упшпроба» сама сдвигает курсор на 20 точек и «нажимает» кнопку: ставим курсор левее, чтобы щелчок пришёлся на ту же кнопку «Терминал»
-  idti 46 12; shchelk
+  idti 34 12; shchelk
   # контекстное меню: правая кнопка на пустом месте стола, пункт «Терминал»
   idti 500 560; echo "mouse_button 2"; sleep 0.2; echo "mouse_button 0"; sleep 0.8
   idti 560 501; shchelk
@@ -127,7 +127,7 @@ else
     echo "--- ожидалось:"; cat "$EXPECT"
     RESULT=1
 fi
-# в снимке сравниваем всё, кроме верхней панели (строки 0–32 px): часы на панели меняются от запуска к запуску
+# в снимке сравниваем всё, кроме верхней панели (строки 0–24 px): часы на панели меняются от запуска к запуску
 SUM=$(python3 -c "
 import hashlib,sys
 d=open('экран.ppm','rb').read()
@@ -135,7 +135,7 @@ i=0
 for _ in range(3):
     i=d.index(b'\\n',i)+1
 w=800
-print(hashlib.md5(d[i+32*w*3:i+600*w*3]).hexdigest())" 2>/dev/null)
+print(hashlib.md5(d[i+24*w*3:i+600*w*3]).hexdigest())" 2>/dev/null)
 if [ "$SUM" = "$(cat "$EXPECT_SCREEN")" ]; then
     echo "ПРОЙДЕНО: $TITLE, снимок экрана"
 else
