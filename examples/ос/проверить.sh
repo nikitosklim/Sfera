@@ -101,6 +101,9 @@ fi
   sleep 3
   # потом «упшпроба» сама сдвигает курсор на 20 точек и «нажимает» кнопку: ставим курсор левее, чтобы щелчок пришёлся на ту же кнопку «Терминал»
   idti 46 12; shchelk
+  # контекстное меню: правая кнопка на пустом месте стола, пункт «Терминал»
+  idti 500 560; echo "mouse_button 2"; sleep 0.2; echo "mouse_button 0"; sleep 0.8
+  idti 560 501; shchelk
   # УПШ: «упшпроба» (разбор отчётов мыши и клавиатуры без устройства) и «упш» (что нашёл драйвер)
   for K in e g i g h j comma f ret; do echo "sendkey $K"; sleep 0.15; done; sleep 1
   for K in e g i ret; do echo "sendkey $K"; sleep 0.15; done; sleep 1
