@@ -21,6 +21,7 @@ EXPECT_SCREEN="$DIR/ос.экран.md5"
 if [ "$1" = "диск" ]; then
     "$DIR/собрать_образ.sh" ос.bin диск.img >/dev/null
     BOOT="-drive format=raw,file=диск.img"
+    EXPECT_SCREEN="$DIR/ос.экран_диск.md5"
     TITLE="мини-ОС с диска"
 elif [ "$1" = "сата" ]; then
     BOOT="-kernel ос.bin"
@@ -138,8 +139,8 @@ d=open('экран.ppm','rb').read()
 i=0
 for _ in range(3):
     i=d.index(b'\\n',i)+1
-w=800
-print(hashlib.md5(d[i+24*w*3:i+600*w*3]).hexdigest())" 2>/dev/null)
+w,h=[int(x) for x in d.split(b'\\n')[1].split()]
+print(hashlib.md5(d[i+24*w*3:i+h*w*3]).hexdigest())" 2>/dev/null)
 if [ "$SUM" = "$(cat "$EXPECT_SCREEN")" ]; then
     echo "ПРОЙДЕНО: $TITLE, снимок экрана"
 else

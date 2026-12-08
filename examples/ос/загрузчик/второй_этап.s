@@ -12,6 +12,8 @@
 # ЯДРО_КОНЕЦ_ОБРАЗА, BSS_ДВОЙНЫХ_СЛОВ, ЯДРО_ВХОД.
 
 .intel_syntax noprefix
+.set МАКС_ШИРИНА, 1366
+.set МАКС_ВЫСОТА, 800
 .code16
 .section .text
 .global _start
@@ -54,7 +56,10 @@ _start:
     jnz 1b
 3:
 
-    # графика через БСВВ (ВРБ): ищем режим 800×600, 32 бита на точку, с линейной видеопамятью
+    # графика через БСВВ (ВРБ): из режимов с 32 битами на точку и линейной видеопамятью берём самый большой по площади,
+    # но не меньше 800×600 и не больше МАКС_ШИРИНА×МАКС_ВЫСОТА (так экран остаётся удобным, пока ядро не умеет масштабировать интерфейс)
+    mov dword ptr [0x1300], 0       # площадь лучшего режима
+    mov word ptr [0x1304], 0        # номер лучшего режима
     mov di, 0x1000
     mov ax, 0x4F00
     int 0x10
@@ -66,12 +71,14 @@ _start:
 перебор_режимов:
     mov cx, word ptr fs:[si]
     cmp cx, 0xFFFF
-    je видео_нет
+    je выбор_режима
     add si, 2
     push si
+    push cx
     mov di, 0x1200
     mov ax, 0x4F01
     int 0x10
+    pop cx
     pop si
     cmp ax, 0x004F
     jne перебор_режимов
@@ -79,13 +86,34 @@ _start:
     and ax, 0x99
     cmp ax, 0x99
     jne перебор_режимов
-    cmp word ptr [0x1212], 800
-    jne перебор_режимов
-    cmp word ptr [0x1214], 600
-    jne перебор_режимов
     cmp byte ptr [0x1219], 32
     jne перебор_режимов
-    mov bx, cx
+    movzx eax, word ptr [0x1212]
+    cmp eax, 800
+    jb перебор_режимов
+    cmp eax, МАКС_ШИРИНА
+    ja перебор_режимов
+    movzx edx, word ptr [0x1214]
+    cmp edx, 600
+    jb перебор_режимов
+    cmp edx, МАКС_ВЫСОТА
+    ja перебор_режимов
+    imul eax, edx
+    cmp eax, dword ptr [0x1300]
+    jbe перебор_режимов
+    mov dword ptr [0x1300], eax
+    mov word ptr [0x1304], cx
+    jmp перебор_режимов
+выбор_режима:
+    mov cx, word ptr [0x1304]
+    test cx, cx
+    jz видео_нет
+    mov di, 0x1200                  # сведения о выбранном режиме (адрес, шаг строки, ширина, высота)
+    mov ax, 0x4F01
+    int 0x10
+    cmp ax, 0x004F
+    jne видео_нет
+    mov bx, word ptr [0x1304]
     or bx, 0x4000                   # включить линейную видеопамять
     mov ax, 0x4F02
     int 0x10
@@ -98,8 +126,10 @@ _start:
     mov dword ptr [0x605C], 0
     movzx eax, word ptr [0x1210]
     mov dword ptr [0x6060], eax
-    mov dword ptr [0x6064], 800
-    mov dword ptr [0x6068], 600
+    movzx eax, word ptr [0x1212]
+    mov dword ptr [0x6064], eax
+    movzx eax, word ptr [0x1214]
+    mov dword ptr [0x6068], eax
     mov dword ptr [0x606C], 0x00010020
 видео_нет:
 
