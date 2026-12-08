@@ -1,7 +1,8 @@
 # загрузчик_уефи.s — ЕРИП-приложение: загружает ядро Сферы на компьютерах и в виртуальных машинах с ЕРИП.
 #
 # Что делает:
-#   1. находит экран (протокол вывода графики) и ставит режим 800×600, если он есть;
+#   1. находит экран (протокол вывода графики) и ставит самый большой по площади режим от 800×600 до MAX_W×MAX_H (по умолчанию 1920×1200)
+#      с 32 битами на точку; размеры режима передаёт ядру;
 #   2. резервирует у прошивки память с адреса 1 МБ (5 МБ) — туда ядро и лежит;
 #   3. обнуляет её и копирует ядро (оно вшито в этот файл);
 #   4. читает карту памяти и считает, сколько непрерывной обычной памяти идёт от 1 МБ;
@@ -18,8 +19,10 @@
 .set KERNEL_ADDR, 0x100000
 .set KERNEL_PAGES, 1280        # 5 МБ: ядро, его bss, арена и стек, таблицы страниц
 .set INFO, 0x2F0000
-.set SCREEN_W, 800
-.set SCREEN_H, 600
+.set MIN_W, 800                # самый маленький режим экрана, который берём
+.set MIN_H, 600
+# MAX_W и MAX_H (самый большой режим) приходят из точка.inc; их задают переменные окружения UEFI_MAX_W и UEFI_MAX_H
+# (по умолчанию 1920×1200)
 
 .text
 .globl efi_main
@@ -40,10 +43,12 @@ efi_main:
     test rax, rax
     jnz 5f
     mov r15, [rsp + 0x30]
-    # ищем режим 800×600 (цвет 32 бита: порядок RGB или BGR)
+    # ищем самый большой режим от MIN_W×MIN_H до MAX_W×MAX_H (цвет 32 бита: порядок RGB или BGR); rbx — лучшая площадь, rbp — номер режима
     mov rax, [r15 + 0x18]
     mov esi, [rax]                     # MaxMode
     xor edi, edi
+    xor ebx, ebx
+    xor ebp, ebp
 1:  cmp edi, esi
     jae 4f
     mov rcx, r15
@@ -54,19 +59,30 @@ efi_main:
     test rax, rax
     jnz 3f
     mov rax, [rsp + 0x40]
-    cmp dword ptr [rax + 4], SCREEN_W
-    jne 3f
-    cmp dword ptr [rax + 8], SCREEN_H
-    jne 3f
     cmp dword ptr [rax + 0xC], 2       # формат пикселя: 0 или 1 (КЗС/СЗК); 2 — маска, 3 — только Blt
     jae 3f
-    mov rcx, r15
-    mov edx, edi
-    call [r15 + 8]                     # SetMode
-    jmp 4f
+    mov ecx, [rax + 4]                 # ширина
+    mov edx, [rax + 8]                 # высота
+    cmp ecx, MIN_W
+    jb 3f
+    cmp edx, MIN_H
+    jb 3f
+    cmp ecx, MAX_W
+    ja 3f
+    cmp edx, MAX_H
+    ja 3f
+    imul rcx, rdx                      # площадь
+    cmp rcx, rbx
+    jbe 3f
+    mov rbx, rcx
+    mov ebp, edi
 3:  inc edi
     jmp 1b
-4:
+4:  test rbx, rbx
+    jz 5f                              # подходящего режима нет — остаётся тот, что есть
+    mov rcx, r15
+    mov edx, ebp
+    call [r15 + 8]                     # SetMode
 5:
     # ---- память для ядра ----
     mov qword ptr [rsp + 0x58], KERNEL_ADDR
@@ -109,7 +125,10 @@ efi_main:
     mov ecx, [rdx + 0x20]                          # пикселей в строке
     shl ecx, 2
     mov dword ptr [INFO + 96], ecx
-    mov dword ptr [INFO + 100], 0
+    mov ecx, [rdx + 4]                             # ширина режима
+    mov dword ptr [INFO + 100], ecx
+    mov ecx, [rdx + 8]                             # высота режима
+    mov dword ptr [INFO + 104], ecx
     or dword ptr [INFO], 4096                  # флаг: сведения об экране есть
 7:
     # ---- карта памяти и выход из служб ЕРИП (при неудаче — одна повторная попытка) ----

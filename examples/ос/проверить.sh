@@ -31,7 +31,7 @@ elif [ "$1" = "сата" ]; then
     TITLE="мини-ОС, диск ПИПН"
 elif [ "$1" = "уефи" ]; then
     mkdir -p esp/EFI/BOOT
-    "$DIR/уефи/собрать_уефи.sh" ос.bin esp/EFI/BOOT/BOOTX64.EFI >/dev/null
+    UEFI_MAX_W=800 UEFI_MAX_H=600 "$DIR/уефи/собрать_уефи.sh" ос.bin esp/EFI/BOOT/BOOTX64.EFI >/dev/null
     BOOT="-bios /usr/share/ovmf/OVMF.fd -drive file=fat:rw:esp,format=raw"
     DATA="$SATA"
     WAIT=18

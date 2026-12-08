@@ -1,5 +1,6 @@
 #!/bin/sh
 # Собирает ЕРИП-загрузчик с вшитым ядром:  ./собрать_уефи.sh ядро.elf BOOTX64.EFI
+# Самый большой режим экрана задают UEFI_MAX_W и UEFI_MAX_H (по умолчанию 1920 и 1200).
 # Результат кладут на раздел РИП (ТРФ) как EFI/BOOT/BOOTX64.EFI. Требуется: clang, lld-link, objcopy, nm, python3.
 set -e
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -10,6 +11,8 @@ objcopy -O binary "$ELF" "$WORK/ядро_плоское.bin"
 ENTRY=$(nm "$ELF" | awk '$3=="_старт_уефи" {print $1}')
 [ -n "$ENTRY" ] || { echo "в ядре нет _старт_уефи"; exit 1; }
 echo ".set ENTRY_POINT, 0x$ENTRY" > "$WORK/точка.inc"
+echo ".set MAX_W, ${UEFI_MAX_W:-1920}" >> "$WORK/точка.inc"
+echo ".set MAX_H, ${UEFI_MAX_H:-1200}" >> "$WORK/точка.inc"
 python3 - "$WORK/сообщения.inc" <<'P'
 import sys
 msgs = {
