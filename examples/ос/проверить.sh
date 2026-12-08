@@ -87,11 +87,12 @@ fi
   for K in v b h f2; do echo "sendkey $K"; sleep 0.2; done; sleep 1
   idti 70 12; shchelk
   for K in g j r f p f n m spc n t c n ret; do echo "sendkey $K"; sleep 0.2; done; sleep 1
-  # «Настройки»: Пуск → пункт «Настройки», цвет акцента (зелёный) и обои (фиолетовые), затем кнопка «Терминал» на верхней панели
+  # «Настройки»: Пуск → пункт «Настройки», карточка «Внешний вид», цвет акцента (зелёный) и обои (фиолетовые), затем кнопка «Терминал» на верхней панели
   idti 41 12; shchelk
   idti 60 158; shchelk
-  idti 284 188; shchelk
-  idti 360 250; shchelk
+  idti 302 194; shchelk
+  idti 284 218; shchelk
+  idti 360 280; shchelk
   idti 70 12; shchelk
   # значки: перетаскиваем значок «Терминал» на другое место сетки и ставим ярлык файла кнопкой «На стол»
   idti 45 64; echo "mouse_button 1"; sleep 0.3; echo "mouse_move 20 20"; sleep 0.5; echo "mouse_move 20 50"; sleep 0.5; echo "mouse_move 20 25"; sleep 0.5; echo "mouse_button 0"; sleep 1
