@@ -91,7 +91,7 @@ fi
   idti 41 12; shchelk
   idti 60 158; shchelk
   idti 284 188; shchelk
-  idti 464 250; shchelk
+  idti 360 250; shchelk
   idti 70 12; shchelk
   # значки: перетаскиваем значок «Терминал» на другое место сетки и ставим ярлык файла кнопкой «На стол»
   idti 45 64; echo "mouse_button 1"; sleep 0.3; echo "mouse_move 20 20"; sleep 0.5; echo "mouse_move 20 50"; sleep 0.5; echo "mouse_move 20 25"; sleep 0.5; echo "mouse_button 0"; sleep 1
