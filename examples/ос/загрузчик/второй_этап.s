@@ -158,10 +158,34 @@ _start:
     pop ax
     jc ошибка
     movzx eax, ax
+    # прочитанный кусок лежит в 0x20000; сразу переносим его на 1 МБ (БСВВ 15h/87h) — иначе ядро больше 512 КБ дошло бы
+    # до 0xA0000 (видеопамять), и конец ядра потерялся бы
+    push eax
+    push ecx
+    mov ecx, eax
+    shl ecx, 8                      # слов = секторов * 256
+    mov eax, dword ptr [скопировано]
+    add eax, 0x100000
+    mov word ptr [таблица_копирования + 0x1A], ax
+    shr eax, 16
+    mov byte ptr [таблица_копирования + 0x1C], al
+    push es
+    push si
+    xor ax, ax
+    mov es, ax
+    mov si, offset таблица_копирования
+    mov ah, 0x87
+    int 0x15
+    pop si
+    pop es
+    pop ecx
+    pop eax
+    jc ошибка
+    mov ebx, eax
+    shl ebx, 9
+    add dword ptr [скопировано], ebx
     add dword ptr [номер_сектора], eax
     sub ecx, eax
-    shl eax, 5                      # секторов * 32 = сдвиг сегмента (по 16 байт)
-    add word ptr [сегмент_чтения], ax
     jmp 4b
 6:
 
@@ -242,10 +266,7 @@ protected:
 99: hlt
     jmp 99b
 .endif
-    mov esi, 0x20000                # копируем ядро на 1 МБ
-    mov edi, 0x100000
-    mov ecx, ЯДРО_ДВОЙНЫХ_СЛОВ
-    rep movsd
+    # ядро уже на 1 МБ: куски переносились по ходу чтения
     mov edi, ЯДРО_КОНЕЦ_ОБРАЗА      # обнуляем bss ядра
     mov ecx, BSS_ДВОЙНЫХ_СЛОВ
     xor eax, eax
@@ -275,6 +296,18 @@ gdt:
     .long 0
 сегмент_чтения:
     .word 0
+.balign 8
+таблица_копирования:                # для БСВВ 15h/87h: пустая, сама таблица, откуда (0x20000), куда (1 МБ + уже перенесённое), две служебные
+    .quad 0
+    .quad 0
+    .word 0xFFFF, 0x0000
+    .byte 0x02, 0x93, 0, 0
+    .word 0xFFFF, 0x0000
+    .byte 0x10, 0x93, 0, 0
+    .quad 0
+    .quad 0
+скопировано:
+    .long 0
 сообщение_ошибки:
     .asciz "Sfera: oshibka chteniya yadra\r\n"
 .balign 4
