@@ -10,6 +10,7 @@ set -e
 DIR=$(cd "$(dirname "$0")" && pwd)
 SFERA="${SFERA_BIN:-$DIR/../../target/release/запустить}"
 WORK=$(mktemp -d)
+MASHTAB=1
 cd "$WORK"
 "$DIR/собрать_ядро.sh" "$WORK/ос.bin"
 rm -f ос.вывод экран.ppm
@@ -22,6 +23,7 @@ if [ "$1" = "диск" ]; then
     "$DIR/собрать_образ.sh" ос.bin диск.img >/dev/null
     BOOT="-drive format=raw,file=диск.img"
     EXPECT_SCREEN="$DIR/ос.экран_диск.md5"
+    MASHTAB=2
     TITLE="мини-ОС с диска"
 elif [ "$1" = "сата" ]; then
     BOOT="-kernel ос.bin"
@@ -57,7 +59,7 @@ fi
   # мышь: курсор всегда ставим от левого верхнего угла (драйвер удваивает сдвиги), затем щёлкаем
   idti() {
     echo "mouse_move -300 -300"; sleep 0.5; echo "mouse_move -300 -300"; sleep 0.5
-    X=$(( $1 / 2 )); Y=$(( $2 / 2 ))
+    X=$(( $1 * MASHTAB / 2 )); Y=$(( $2 * MASHTAB / 2 ))
     while [ $X -gt 0 ] || [ $Y -gt 0 ]; do
       DX=$X; [ $DX -gt 100 ] && DX=100
       DY=$Y; [ $DY -gt 100 ] && DY=100
@@ -140,7 +142,8 @@ i=0
 for _ in range(3):
     i=d.index(b'\\n',i)+1
 w,h=[int(x) for x in d.split(b'\\n')[1].split()]
-print(hashlib.md5(d[i+24*w*3:i+h*w*3]).hexdigest())" 2>/dev/null)
+m=2 if w>=1900 and h>=1000 else 1
+print(hashlib.md5(d[i+24*m*w*3:i+h*w*3]).hexdigest())" 2>/dev/null)
 if [ "$SUM" = "$(cat "$EXPECT_SCREEN")" ]; then
     echo "ПРОЙДЕНО: $TITLE, снимок экрана"
 else

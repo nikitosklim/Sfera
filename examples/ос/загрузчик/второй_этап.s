@@ -12,8 +12,8 @@
 # ЯДРО_КОНЕЦ_ОБРАЗА, BSS_ДВОЙНЫХ_СЛОВ, ЯДРО_ВХОД.
 
 .intel_syntax noprefix
-.set МАКС_ШИРИНА, 1366
-.set МАКС_ВЫСОТА, 800
+.set МАКС_ШИРИНА, 1920
+.set МАКС_ВЫСОТА, 1200
 .code16
 .section .text
 .global _start
