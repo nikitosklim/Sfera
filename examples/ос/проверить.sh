@@ -28,6 +28,7 @@ if [ "$1" = "диск" ]; then
 elif [ "$1" = "сата" ]; then
     BOOT="-kernel ос.bin"
     DATA="$SATA"
+    EXPECT_SCREEN="$DIR/ос.экран_сата.md5"
     TITLE="мини-ОС, диск ПИПН"
 elif [ "$1" = "уефи" ]; then
     mkdir -p esp/EFI/BOOT
