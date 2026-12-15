@@ -62,7 +62,9 @@ jobs:
   macos:
     name: macOS (Apple Silicon)
     timeout-minutes: 60
-    runs-on: macos-latest
+    # Явная метка arm64-образа: macos-latest в моменты нехватки машин надолго
+    # не выдаёт раннер (джоба отменяется через 15 минут ожидания).
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
