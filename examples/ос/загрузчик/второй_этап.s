@@ -19,6 +19,11 @@
 .global _start
 _start:
     mov byte ptr [диск], dl
+.ifdef ОТЛАДКАПОРТ
+    call порт_иниц
+    mov al, 0x30                    # '0' — загрузчик стартовал
+    call порт_печать
+.endif
 
     in al, 0x92                     # включаем А20 «быстрым» способом
     or al, 2
@@ -133,7 +138,12 @@ _start:
     mov dword ptr [0x606C], 0x00010020
 видео_нет:
 
-    # читаем ядро кусками по 32 сектора
+    # читаем ядро кусками по 32 сектора; каждый кусок переносим на 1 МБ в защищённом
+    # режиме обычным rep movsd. Раньше перенос делал БСВВ-вызовом 15h/87h — на старом
+    # железе она иногда отрабатывает «успешно», но тишко копирует неверно, и ядро в
+    # памяти оказывалось повреждённым (прыжок в ядро Lead сразу в мусор). cpu-копия
+    # надёжна на любом БСВВ; без переноса ядро > 512 КБ до 1 МБ всё равно не влезло бы
+    lgdt [указатель_gdt]
     mov word ptr [сегмент_чтения], 0x2000
     mov dword ptr [номер_сектора], ЯДРО_ПЕРВЫЙ_СЕКТОР
     mov ecx, ЯДРО_СЕКТОРОВ
@@ -148,46 +158,128 @@ _start:
     mov word ptr [пакет + 6], bx
     mov ebx, dword ptr [номер_сектора]
     mov dword ptr [пакет + 8], ebx
+    movzx eax, ax
+    mov dword ptr [куск_сект], eax
+    mov dword ptr [остаток_сект], ecx     # ecx затирается в защищённом режиме — сохраняем остаток цикла
     push ax
     push ecx
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x2E                    # '.' — начало чтения куска
+    call порт_печать
+.endif
     mov si, offset пакет
-    mov dl, byte ptr [диск]
     mov ah, 0x42
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x4B                    # 'K' — вызываем int13
+    call порт_печать
+.endif
+    mov dl, byte ptr [диск]         # номер диска перечитываем ПОСЛЕ печати: она затирает dx
     int 0x13
     pop ecx
     pop ax
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x4A                    # 'J' — int13 вернул управление
+    call порт_печать
+.endif
     jc ошибка
-    movzx eax, ax
-    # прочитанный кусок лежит в 0x20000; сразу переносим его на 1 МБ (БСВВ 15h/87h) — иначе ядро больше 512 КБ дошло бы
-    # до 0xA0000 (видеопамять), и конец ядра потерялся бы
-    push eax
-    push ecx
-    mov ecx, eax
-    shl ecx, 8                      # слов = секторов * 256
-    mov eax, dword ptr [скопировано]
-    add eax, 0x100000
-    mov word ptr [таблица_копирования + 0x1A], ax
-    shr eax, 16
-    mov byte ptr [таблица_копирования + 0x1C], al
-    push es
-    push si
+    shl eax, 7                            # dword'ов = секторов * 128
+    mov dword ptr [куск_слов], eax
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x2C                    # ',' — кусок прочитан успешно
+    call порт_печать
+.endif
+    mov eax, cr0                          # вход в защищённый режим ради переноса куска
+    or eax, 1
+    mov cr0, eax
+    jmp 0x08:.Lперенос
+.Lперенос_назад:                          # возврат в реальный режим (код16), счётчики
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x52                    # 'R' — вернулись в реальный режим
+    call порт_печать
+.endif
+    mov eax, cr0                          # снимаем защищённый режим уже внутри 16-битного кода
+    and eax, 0xFFFFFFFE
+    mov cr0, eax
+    jmp 0x0000:.Lрежим_реал               # cs=0: в реальном режиме выборка кода идёт от cs<<4+ip,
+                                          # а сегмент 0x18 дал бы сдвиг 0x180 и поток пошёл бы в мусор
+.Lрежим_реал:
     xor ax, ax
+    mov ds, ax
     mov es, ax
-    mov si, offset таблица_копирования
-    mov ah, 0x87
-    int 0x15
-    pop si
-    pop es
-    pop ecx
-    pop eax
-    jc ошибка
-    mov ebx, eax
-    shl ebx, 9
-    add dword ptr [скопировано], ebx
+    mov ss, ax
+    mov sp, 0x7C00                        # возвращаем стек на исходное место (после toggling он оставался 0x7000)
+    mov eax, dword ptr [куск_сект]
     add dword ptr [номер_сектора], eax
-    sub ecx, eax
+    mov eax, dword ptr [куск_слов]
+    shl eax, 2
+    add dword ptr [скопировано], eax
+    mov ecx, dword ptr [остаток_сект]
+    sub ecx, dword ptr [куск_сект]
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x54                    # 'T' — счётчики цикла обновлены
+    call порт_печать
+.endif
     jmp 4b
+.Lперенос:                                # код32: перенос куска 0x20000 -> 1 МБ +
+    .code32
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov fs, ax
+    mov gs, ax
+    mov esp, 0x7000
+    cld
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x2B                    # '+' — вошли в защищённый режим ради переноса
+    call порт_печать32
+.endif
+    mov esi, 0x20000
+    mov edi, dword ptr [скопировано]
+    add edi, 0x100000
+    mov ecx, dword ptr [куск_слов]
+    rep movsd
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x3D                    # '=' — перенос куска завершён
+    call порт_печать32
+    # дамп сразу после ПЕРВОГО переноса: приёмник 1 МБ и источник 0x20000
+    cmp dword ptr [скопировано], 0
+    jne .d_пропуск1
+    mov ebx, 0x100000
+    mov ecx, 4
+.d1_цикл:
+    mov eax, dword ptr [ebx]
+    call печ_хекс
+    mov al, 0x20
+    call порт_печать32
+    add ebx, 4
+    dec ecx
+    jnz .d1_цикл
+    mov al, 0x7C                    # '|'
+    call порт_печать32
+    mov ebx, 0x20000
+    mov ecx, 4
+.d1s_цикл:
+    mov eax, dword ptr [ebx]
+    call печ_хекс
+    mov al, 0x20
+    call порт_печать32
+    add ebx, 4
+    dec ecx
+    jnz .d1s_цикл
+.endif
+.d_пропуск1:
+    jmp 0x18:.Lперенос_назад
+    .code16
 6:
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x23                    # '#' — все куски прочитаны и перенесены
+    call порт_печать
+.endif
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x40                    # '@' — цикл завершён, входя в защищённый режим
+    call порт_печать
+.endif
 
     cli
     lgdt [указатель_gdt]
@@ -197,6 +289,10 @@ _start:
     jmp 0x08:protected
 
 ошибка:
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x78                    # 'x' — ошибка чтения диска
+    call порт_печать
+.endif
     mov si, offset сообщение_ошибки
 7:  lodsb
     test al, al
@@ -210,6 +306,57 @@ _start:
 
 .code32
 protected:
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x53                    # 'S' — защищены й режим после цикла
+    call порт_печать32
+    # контрольная сумма ядра в памяти: сумма dword'ов по области ядра
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x63                    # 'c' — считаем контрольную сумму
+    call порт_печать32
+.endif
+    xor eax, eax
+    mov ebx, 0x100000
+    mov ecx, ЯДРО_ДВОЙНЫХ_СЛОВ
+.х_сум:
+    add eax, dword ptr [ebx]
+    add ebx, 4
+    dec ecx
+    jnz .х_сум
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x68                    # 'h' — сумма посчитана, печатаем
+    call порт_печать32
+.endif
+    call печ_хекс
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x69                    # 'i' — hex напечатан
+    call порт_печать32
+    # дамп памяти: по 4 dword с 0x100000 и с 0x300000 (сравнить с файлом ядра)
+    mov ebx, 0x100000
+    mov ecx, 4
+.d_цикл:
+    mov eax, dword ptr [ebx]
+    call печ_хекс
+    mov al, 0x20
+    call порт_печать32
+    add ebx, 4
+    dec ecx
+    jnz .d_цикл
+    mov al, 0x7C                    # '|'
+    call порт_печать32
+    mov ebx, 0x1B0000
+    mov ecx, 4
+.d2_цикл:
+    mov eax, dword ptr [ebx]
+    call печ_хекс
+    mov al, 0x20
+    call порт_печать32
+    add ebx, 4
+    dec ecx
+    jnz .d2_цикл
+.endif
+    mov al, 0x20                    # пробел-разделитель
+    call порт_печать32
+.endif
     mov ax, 0x10
     mov ds, ax
     mov es, ax
@@ -223,7 +370,7 @@ protected:
     mov edi, dword ptr [0x6058]     # фон
     mov edx, 600
 11: mov ecx, 800
-    mov eax, 0x00101820
+    mov eax, 0x00104040             # отладочный маркер: бирюзовый фон = надпись нарисована
     rep stosd
     mov eax, dword ptr [0x6060]
     sub eax, 3200
@@ -271,10 +418,93 @@ protected:
     mov ecx, BSS_ДВОЙНЫХ_СЛОВ
     xor eax, eax
     rep stosd
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x42                    # 'B' — bss обнулён
+    call порт_печать32
+.endif
+    # отладочный маркер: bss обнулён, сейчас передаём управление ядру — красим в оранжевый
+    cmp dword ptr [0x6058], 0
+    je .Lоранж_конец
+    mov edi, dword ptr [0x6058]
+    mov edx, 600
+.Lоранж_строка:
+    mov ecx, 800
+    mov eax, 0x00402000
+    rep stosd
+    mov eax, dword ptr [0x6060]
+    sub eax, 3200
+    add edi, eax
+    dec edx
+    jnz .Lоранж_строка
+.Lоранж_конец:
+.ifdef ОТЛАДКАПОРТ
+    mov al, 0x47                    # 'G' — передаём управление ядру
+    call порт_печать32
+.endif
     mov eax, 0x2BADB002
     mov ebx, 0x6000
     mov ecx, ЯДРО_ВХОД
     jmp ecx
+
+.ifdef ОТЛАДКАПОРТ
+# отладочный вывод в COM1 (0x3F8) для диагностики на реальном железе; в релизе выключено
+.code16
+порт_иниц:
+    mov dx, 0x3FB
+    mov al, 0x83                    # DLAB=1
+    out dx, al
+    mov dx, 0x3F8
+    xor al, al
+    out dx, al
+    inc dx
+    mov al, 1
+    out dx, al
+    mov dx, 0x3FB
+    mov al, 3                       # DLAB=0, 8N1
+    out dx, al
+    ret
+порт_печать:                        # символ в al
+    push ax
+.печ_ожид:
+    mov dx, 0x3FD
+    in al, dx
+    test al, 0x20                   # THR empty?
+    jz .печ_ожид
+    pop ax
+    mov dx, 0x3F8
+    out dx, al
+    ret
+.code32
+порт_печать32:                      # тот же символ в al, для вызова из защищённого режима
+    push ax
+.печ32_ожид:
+    mov dx, 0x3FD
+    in al, dx
+    test al, 0x20
+    jz .печ32_ожид
+    pop ax
+    mov dx, 0x3F8
+    out dx, al
+    ret
+печ_хекс:                           # напечатать eax восемью hex-цифрами
+    push eax
+    mov ecx, 8
+.х_цикл:
+    rol eax, 4
+    mov edx, eax
+    and edx, 0xF
+    cmp edx, 10
+    jb .х_меньше
+    add edx, 0x57                   # 'a' + (d-10)
+.х_меньше:
+    mov al, dl
+    call порт_печать32
+    dec ecx
+    jnz .х_цикл
+    pop eax
+    ret
+.code16
+.endif
 
 сообщение_загрузчика:
     .include "сообщение.inc"
@@ -285,6 +515,8 @@ gdt:
     .quad 0
     .quad 0x00CF9A000000FFFF        # 32-битный код, 4 ГБ
     .quad 0x00CF92000000FFFF        # 32-битные данные, 4 ГБ
+    .quad 0x00009A000000FFFF        # 16-битный код: возврат из защищённого режима в цикл чтения
+    .quad 0x000092000000FFFF        # 16-битные данные
 указатель_gdt:
     .word указатель_gdt - gdt - 1
     .long gdt
@@ -307,6 +539,12 @@ gdt:
     .quad 0
     .quad 0
 скопировано:
+    .long 0
+куск_сект:
+    .long 0
+куск_слов:
+    .long 0
+остаток_сект:
     .long 0
 сообщение_ошибки:
     .asciz "Sfera: oshibka chteniya yadra\r\n"

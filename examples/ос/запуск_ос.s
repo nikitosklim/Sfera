@@ -85,6 +85,22 @@ gdt64_указатель:
 _start:
     mov dword ptr [инфо_загрузчика], ebx
     mov esp, offset стек_сверху
+    # отладочный маркер: управление передано ядру — красим экран в синий (до включения paging, плоские сегменты)
+    mov esi, dword ptr [инфо_загрузчика]
+    cmp dword ptr [esi + 0x58], 0
+    je .Lсиний_конец
+    mov edi, dword ptr [esi + 0x58]
+    mov edx, 600
+.Lсиний_строка:
+    mov ecx, 800
+    mov eax, 0x00202080
+    rep stosd
+    mov eax, dword ptr [esi + 0x60]
+    sub eax, 3200
+    add edi, eax
+    dec edx
+    jnz .Lсиний_строка
+.Lсиний_конец:
 
     # --- Шаг 1: строим таблицы страниц (identity mapping первых 2 МБ) ---
     # PML4[0] -> PDPT (present + доступна для записи)
