@@ -85,10 +85,17 @@ pub fn найти_новейший() -> Result<Option<Релиз>, String> {
         let Some(адрес_архива) = адрес_файла(&имя) else { continue };
         let новее = match &лучший { Some(л) => номер(версия) > номер(&л.версия), None => true };
         if новее {
+            // GitHub заменяет не-ASCII имена файлов релиза на "default.txt", поэтому
+            // основной файл сумм теперь называется SHA256SUMS. Старые релизы ищем
+            // по прежним именам — так обновление работает и с уже выпущенными версиями.
+            let адрес_сумм = ["SHA256SUMS", "SHA256SUMS.txt", "sha256sums.txt", "суммы.txt", "default.txt"]
+                .iter()
+                .find_map(|имя_сумм| адрес_файла(имя_сумм))
+                .unwrap_or_default();
             лучший = Some(Релиз {
                 версия: версия.to_string(),
                 адрес_архива,
-                адрес_сумм: адрес_файла("суммы.txt").unwrap_or_default(),
+                адрес_сумм,
                 имя_архива: имя.clone(),
                 изменения: р["body"].as_str().unwrap_or("").to_string(),
             });
@@ -170,11 +177,7 @@ fn установить_в(релиз: &Релиз, корень: &Path, раб�
     println!("Контрольная сумма совпала. Распаковываю...");
     let распаковано = рабочая.join("файлы");
     fs::create_dir_all(&распаковано).map_err(|e| e.to_string())?;
-    let вывод = Command::new("tar").arg("-xf").arg(&архив).arg("-C").arg(&распаковано)
-        .output().map_err(|e| format!("не удалось запустить tar: {}", e))?;
-    if !вывод.status.success() {
-        return Err(format!("не удалось распаковать архив: {}", String::from_utf8_lossy(&вывод.stderr).trim()));
-    }
+    распаковать_архив(&архив, &распаковано)?;
     let новая = fs::read_dir(&распаковано).map_err(|e| e.to_string())?
         .filter_map(|з| з.ok()).map(|з| з.path())
         .find(|п| п.join("bin").is_dir() && п.join("lib").is_dir())
@@ -233,6 +236,41 @@ fn установить_в(релиз: &Релиз, корень: &Path, раб�
     }
     if !cfg!(windows) { for (_, резерв) in &переименованные { if резерв.extension().map(|р| р == "old").unwrap_or(false) { let _ = fs::remove_file(резерв); } } }
     Ok(())
+}
+
+/// Распаковывает архив: сначала `tar`, при неудаче на Windows — PowerShell
+/// Expand-Archive (tar там есть не во всех версиях, а PowerShell есть всегда).
+fn распаковать_архив(архив: &Path, куда: &Path) -> Result<(), String> {
+    let вывод = Command::new("tar").arg("-xf").arg(архив).arg("-C").arg(куда).output();
+    let ошибка_tar = match вывод {
+        Ok(в) if в.status.success() => return Ok(()),
+        Ok(в) => format!("tar: {}", String::from_utf8_lossy(&в.stderr).trim()),
+        Err(е) => format!("не удалось запустить tar: {}", е),
+    };
+    #[cfg(windows)]
+    {
+        // PowerShell Expand-Archive не понимает tar.xz, но .zip понимает.
+        let вывод = Command::new("powershell")
+            .args(["-NoProfile", "-Command", "Expand-Archive -LiteralPath"])
+            .arg(архив)
+            .args(["-DestinationPath"])
+            .arg(куда)
+            .args(["-Force"])
+            .output();
+        match вывод {
+            Ok(в) if в.status.success() => return Ok(()),
+            Ok(в) => return Err(format!(
+                "не удалось распаковать архив ({}; powershell: {})",
+                ошибка_tar,
+                String::from_utf8_lossy(&в.stderr).trim()
+            )),
+            Err(е) => return Err(format!("не удалось распаковать архив ({}; powershell: {})", ошибка_tar, е)),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        Err(format!("не удалось распаковать архив: {}", ошибка_tar))
+    }
 }
 
 /// Версия, к которой можно вернуться (если после обновления осталась резервная копия).

@@ -46,7 +46,7 @@ Section: devel
 Priority: optional
 Architecture: $ARCH
 Installed-Size: $SIZE
-Depends: libsdl2-2.0-0, libsdl2-ttf-2.0-0, clang, llvm-18
+Depends: libsdl2-2.0-0, libsdl2-ttf-2.0-0, clang, libffi8, libzstd1, libtinfo6, zlib1g
 Maintainer: Sfera Project <noreply@users.noreply.github.com>
 Homepage: https://языксфера.рф
 Description: Панель Сферы — установка и обновление языка программирования Сфера

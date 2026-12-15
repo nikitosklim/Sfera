@@ -7,8 +7,10 @@
 # Нужны (один раз):  brew install llvm@18 sdl2 sdl2_ttf   и   Rust (rustup).
 # Сборка идёт под архитектуру вашего Mac (Intel или Apple Silicon).
 #
-# Приложение не подписано: при первом запуске нажмите правой кнопкой →
-# «Открыть», либо выполните:  xattr -dr com.apple.quarantine "/Applications/Панель Сферы.app"
+# Приложение не нотаризовано (для этого нужен платный аккаунт Apple). Если macOS
+# пишет «повреждено», один раз выполните:
+#   xattr -dr com.apple.quarantine "/Applications/Панель Сферы.app"
+# Ещё надёжнее скачать архив через curl (он не ставит карантин), а не через Safari.
 # Копировать приложение нужно именно в /Applications: оттуда панель берёт
 # компилятор при нажатии «Установить Сферу».
 
@@ -65,8 +67,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 chmod +x "$APP/Contents/MacOS/Sfera-Panel" "$APP"/Contents/Resources/bin/запустить "$APP"/Contents/Resources/bin/сфера_lsp "$APP"/Contents/Resources/bin/сфера_пакеты "$APP"/Contents/Resources/bin/отладчик "$APP"/Contents/Resources/bin/сфера
 
-# Подпись «ad hoc»: не заменяет подпись разработчика, но без неё на Apple Silicon приложение не запускается совсем.
-codesign --force --deep -s - "$APP" || echo "Предупреждение: codesign не сработал"
+# Подпись «ad hoc» нужна только Apple Silicon: без неё arm64-приложение не запускается
+# совсем. На Intel не подписываем: с ad-hoc подписью macOS при скачивании через браузер
+# (карантин) пишет «приложение повреждено», а без подписи показывает обычное
+# «не удалось проверить разработчика» с возможностью «Всё равно открыть».
+# Настоящая подпись Developer ID и нотаризация требуют платного аккаунта Apple.
+if [ "$(uname -m)" = "arm64" ]; then
+    codesign --force --deep -s - "$APP" || echo "Предупреждение: codesign не сработал"
+fi
 
 echo "4/5  Упаковываю архив..."
 (cd "$OUT" && rm -f Sfera-Panel-macOS.zip && ditto -c -k --keepParent "Панель Сферы.app" Sfera-Panel-macOS.zip)

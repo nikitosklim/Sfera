@@ -52,12 +52,20 @@ jobs:
 
   macos-arm:
     name: macOS (Apple Silicon)
+    timeout-minutes: 60
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
         run: |
-          brew install llvm@18 zstd zlib libxml2 libffi
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          for i in 1 2 3; do
+            if brew install llvm@18 zstd zlib libxml2 libffi; then break; fi
+            if [ "$i" = "3" ]; then exit 1; fi
+            echo "Попытка $i не удалась, повторяем через минуту"
+            sleep 60
+          done
           echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
           echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"
           echo "MACOSX_DEPLOYMENT_TARGET=11.0" >> "$GITHUB_ENV"
@@ -78,12 +86,20 @@ jobs:
 
   macos-intel:
     name: macOS (Intel)
+    timeout-minutes: 60
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
         run: |
-          brew install llvm@18 zstd zlib libxml2 libffi
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          for i in 1 2 3; do
+            if brew install llvm@18 zstd zlib libxml2 libffi; then break; fi
+            if [ "$i" = "3" ]; then exit 1; fi
+            echo "Попытка $i не удалась, повторяем через минуту"
+            sleep 60
+          done
           echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
           echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"
           echo "MACOSX_DEPLOYMENT_TARGET=11.0" >> "$GITHUB_ENV"
@@ -208,8 +224,8 @@ jobs:
           merge-multiple: true
       - name: Суммы и описание
         run: |
-          cd собранное && sha256sum Sfera-Compiler-* > ../суммы.txt && cd ..
-          cat суммы.txt
+          cd собранное && sha256sum Sfera-Compiler-* > ../SHA256SUMS && cd ..
+          cat SHA256SUMS
           bash инструменты/выпуск/заметки-релиза.sh "${GITHUB_REF_NAME}" > заметки.md
           cat заметки.md
       - name: Релиз на GitHub
@@ -219,4 +235,4 @@ jobs:
           body_path: заметки.md
           files: |
             собранное/Sfera-Compiler-*
-            суммы.txt
+            SHA256SUMS

@@ -18,13 +18,25 @@ permissions:
 jobs:
   linux:
     name: Linux
-    runs-on: ubuntu-24.04
+    # Собираем на Ubuntu 22.04 (glibc 2.35): тогда панель и встроенный компилятор
+    # запускаются на Ubuntu 22.04+, Debian 12+, Astra Linux 1.8+ и других системах
+    # с glibc не новее 2.35. На ubuntu-24.04 сборка требовала glibc 2.38/2.39.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
         run: |
-          sudo apt-get update
-          sudo apt-get install -y llvm-18-dev libpolly-18-dev libzstd-dev libffi-dev zlib1g-dev libxml2-dev clang libsdl2-dev libsdl2-ttf-dev xz-utils
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
+          echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm18.list
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries
+          for i in 1 2 3 4; do
+            if sudo apt-get update && sudo apt-get install -y --fix-missing llvm-18-dev libpolly-18-dev libzstd-dev libffi-dev zlib1g-dev libxml2-dev clang clang-18 libsdl2-dev libsdl2-ttf-dev xz-utils; then
+              exit 0
+            fi
+            echo "Попытка $i не удалась, повторяем"
+            sleep 20
+          done
+          exit 1
       - name: Сборка компилятора и панели
         env:
           LLVM_SYS_180_PREFIX: /usr/lib/llvm-18
@@ -49,14 +61,20 @@ jobs:
 
   macos:
     name: macOS (Apple Silicon)
-    # Если сборка под macOS не удалась, Linux-архив всё равно останется.
-    continue-on-error: true
+    timeout-minutes: 60
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
         run: |
-          brew install llvm@18 sdl2 sdl2_ttf zstd zlib libxml2 libffi
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          for i in 1 2 3; do
+            if brew install llvm@18 sdl2 sdl2_ttf zstd zlib libxml2 libffi; then break; fi
+            if [ "$i" = "3" ]; then exit 1; fi
+            echo "Попытка $i не удалась, повторяем через минуту"
+            sleep 60
+          done
           echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
           echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"
       - name: Сборка компилятора и приложения
@@ -152,14 +170,21 @@ jobs:
 
   macos-intel:
     name: macOS (Intel)
-    continue-on-error: true
+    timeout-minutes: 60
     # Отдельный раннер на процессоре Intel; macos-latest даёт только Apple Silicon.
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
         run: |
-          brew install llvm@18 sdl2 sdl2_ttf zstd zlib libxml2 libffi
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          for i in 1 2 3; do
+            if brew install llvm@18 sdl2 sdl2_ttf zstd zlib libxml2 libffi; then break; fi
+            if [ "$i" = "3" ]; then exit 1; fi
+            echo "Попытка $i не удалась, повторяем через минуту"
+            sleep 60
+          done
           echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
           echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"
       - name: Сборка компилятора и приложения

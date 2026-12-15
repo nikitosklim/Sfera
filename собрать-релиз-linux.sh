@@ -4,8 +4,9 @@
 # репозитория на Linux (нужны Rust, LLVM 18, libsdl2-dev, libsdl2-ttf-dev):
 #   LLVM_SYS_180_PREFIX=/usr/lib/llvm-18 ./собрать-релиз-linux.sh
 #
-# Архив соберётся под системную glibc: запускается на Linux с такой же или
-# более новой (Ubuntu 24.04+, Fedora 40+).
+# Архив собирается под системную glibc. Собирайте на Ubuntu 22.04 (glibc 2.35):
+# тогда он запускается на Ubuntu 22.04+, Debian 12+, Astra Linux 1.8+ и других
+# системах с glibc не новее 2.35. Сборка на Ubuntu 24.04 требует glibc 2.38/2.39.
 
 set -e
 ROOT=$(cd "$(dirname "$0")" && pwd)
@@ -68,14 +69,15 @@ chmod +x "$DIR/Установить-ярлык.sh"
 cat > "$DIR/ЧИТАЙ_МЕНЯ.txt" <<README
 Сфера $VERSION — панель разработчика для Linux
 
-1. Установите зависимости (Ubuntu/Debian):
-     sudo apt install llvm-18 clang libsdl2-2.0-0 libsdl2-ttf-2.0-0 zenity
+1. Установите зависимости (Ubuntu 22.04+, Debian 12+, Astra Linux 1.8+):
+     sudo apt install clang libsdl2-2.0-0 libsdl2-ttf-2.0-0 libffi8 libzstd1 libtinfo6 zenity
 2. Запустите панель:   ./Sfera-Panel.sh
    (значок в меню приложений: ./Установить-ярлык.sh)
-3. На вкладке "Обзор" нажмите "Установить Сферу" и выберите папку
+3. На вкладке «Сфера» нажмите «Установить Сферу» и выберите папку
    (по умолчанию ~/.sfera). Добавьте <папка>/bin в PATH:
      echo 'export PATH="\$HOME/.sfera/bin:\$PATH"' >> ~/.bashrc
 4. Проверка:   запустить --help
+5. Запускать панель при входе в систему: галочка на вкладке «Среда» (по умолчанию снята).
 
 Можно обойтись без панели: bin/запустить — это сам компилятор.
 Исходный код и документация: https://github.com/nikitosklim/Sfera
