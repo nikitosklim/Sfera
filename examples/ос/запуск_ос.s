@@ -133,6 +133,25 @@ _start:
     cmp ecx, 512
     jne 2b
 
+    # PDPT[2] -> таблица на 2–3 ГБ (0x80000000–0xBFFFFFFF). Видеобиос/БСВВ часто кладёт
+    # туда линейную видеопамять — ровно то же делает UEFI-путь (_старт_уефи) ниже. В
+    # BIOS-пути этого отображения не было: ядро не могло обратиться к фреймбуферу в 2–3 ГБ
+    # и умирало при первом же рисовании, поэтому на экране висела надпись загрузчика.
+    mov eax, offset пд_средний
+    or eax, 0b11
+    mov dword ptr [пдпт + 16], eax
+    mov dword ptr [пдпт + 20], 0
+    xor ecx, ecx
+3:  mov eax, ecx
+    shl eax, 21
+    add eax, 0x80000000
+    or eax, 0x93
+    mov dword ptr [пд_средний + ecx * 8], eax
+    mov dword ptr [пд_средний + ecx * 8 + 4], 0
+    inc ecx
+    cmp ecx, 512
+    jne 3b
+
     # --- Шаг 2: включаем PAE (Physical Address Extension) — бит 5 в CR4 ---
     mov eax, cr4
     or eax, 1 << 5
