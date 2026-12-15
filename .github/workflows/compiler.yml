@@ -68,11 +68,17 @@ jobs:
         run: |
           export HOMEBREW_NO_AUTO_UPDATE=1
           export HOMEBREW_NO_INSTALL_CLEANUP=1
-          for i in 1 2 3; do
-            if brew install llvm@18 zstd zlib libxml2 libffi; then break; fi
-            if [ "$i" = "3" ]; then exit 1; fi
-            echo "Попытка $i не удалась, повторяем через минуту"
-            sleep 60
+          # На Intel macOS Homebrew больше не даёт готовых сборок: brew install
+          # собирает всё из исходников (cmake — 36 минут). Ставим только то, чего
+          # нет в образе раннера; уже установленное не трогаем.
+          for PKG in llvm@18 zstd zlib libxml2 libffi; do
+            if brew list --versions "$PKG" >/dev/null 2>&1; then continue; fi
+            for i in 1 2 3; do
+              if brew install "$PKG"; then break; fi
+              if [ "$i" = "3" ]; then echo "Не удалось установить $PKG"; exit 1; fi
+              echo "Попытка $i для $PKG не удалась, повторяем через минуту"
+              sleep 60
+            done
           done
           echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
           echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"
@@ -102,11 +108,17 @@ jobs:
         run: |
           export HOMEBREW_NO_AUTO_UPDATE=1
           export HOMEBREW_NO_INSTALL_CLEANUP=1
-          for i in 1 2 3; do
-            if brew install llvm@18 zstd zlib libxml2 libffi; then break; fi
-            if [ "$i" = "3" ]; then exit 1; fi
-            echo "Попытка $i не удалась, повторяем через минуту"
-            sleep 60
+          # На Intel macOS Homebrew больше не даёт готовых сборок: brew install
+          # собирает всё из исходников (cmake — 36 минут). Ставим только то, чего
+          # нет в образе раннера; уже установленное не трогаем.
+          for PKG in llvm@18 zstd zlib libxml2 libffi; do
+            if brew list --versions "$PKG" >/dev/null 2>&1; then continue; fi
+            for i in 1 2 3; do
+              if brew install "$PKG"; then break; fi
+              if [ "$i" = "3" ]; then echo "Не удалось установить $PKG"; exit 1; fi
+              echo "Попытка $i для $PKG не удалась, повторяем через минуту"
+              sleep 60
+            done
           done
           echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
           echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"

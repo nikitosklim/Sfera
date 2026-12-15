@@ -22,10 +22,23 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 cd "$ROOT"
 VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
 
-for PKG in llvm@18 sdl2 sdl2_ttf; do
-    brew list "$PKG" >/dev/null 2>&1 || { echo "Не хватает пакета: brew install $PKG"; exit 1; }
-done
+brew list llvm@18 >/dev/null 2>&1 || { echo "Не хватает пакета: brew install llvm@18"; exit 1; }
 export LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)
+
+# SDL2 и SDL2_ttf. На Apple Silicon их ставит Homebrew: brew install sdl2 sdl2_ttf.
+# На Intel macOS Homebrew больше не даёт готовых сборок (macOS 15 Intel официально
+# не поддерживается с сентября 2026) и собирает SDL2 из исходников вместе с cmake и
+# Python по часу — поэтому сборочный конвейер кладёт официальные SDL2/SDL2_ttf из
+# libsdl.org в /usr/local/lib. Проверяем, что компоновщик видит обе библиотеки.
+LIBDIR="$(brew --prefix)/lib"
+SDL_MISSING=0
+for LIB in libSDL2.dylib libSDL2_ttf.dylib; do
+    if [ ! -e "$LIBDIR/$LIB" ] && [ ! -e "/usr/local/lib/$LIB" ]; then SDL_MISSING=1; fi
+done
+if [ "$SDL_MISSING" = "1" ]; then
+    echo "Не найден SDL2. На Apple Silicon: brew install sdl2 sdl2_ttf. На Intel положите libSDL2-2.0.0.dylib и libSDL2_ttf-2.0.0.dylib в /usr/local/lib (в сборке это делает шаг «SDL2 и SDL2_ttf из официальных сборок libsdl.org») и создайте на них ссылки libSDL2.dylib и libSDL2_ttf.dylib."
+    exit 1
+fi
 
 PANEL_VERSION=$(grep -A1 'функция текущая_версия' инструменты/панель-разработчика/панель_unix.код | grep -o '"[^"]*"' | head -1 | tr -d '"')
 [ -n "$PANEL_VERSION" ] || PANEL_VERSION="$VERSION"

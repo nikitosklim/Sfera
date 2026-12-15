@@ -179,16 +179,37 @@ jobs:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
         run: |
+          # На Intel macOS Homebrew больше не даёт готовых сборок (macOS 15 Intel
+          # официально не поддерживается с сентября 2026): brew install собирает всё
+          # из исходников, и один только cmake идёт 36 минут. llvm@18 и zstd уже есть
+          # в образе раннера — ставим только отсутствующее. SDL2/SDL2_ttf берём
+          # готовые с libsdl.org отдельным шагом ниже.
           export HOMEBREW_NO_AUTO_UPDATE=1
           export HOMEBREW_NO_INSTALL_CLEANUP=1
-          for i in 1 2 3; do
-            if brew install llvm@18 sdl2 sdl2_ttf zstd zlib libxml2 libffi; then break; fi
-            if [ "$i" = "3" ]; then exit 1; fi
-            echo "Попытка $i не удалась, повторяем через минуту"
-            sleep 60
+          for PKG in llvm@18 zstd; do
+            if ! brew list --versions "$PKG" >/dev/null 2>&1; then
+              brew install "$PKG" || { echo "Не удалось установить $PKG"; exit 1; }
+            fi
           done
           echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix zstd)/lib" >> "$GITHUB_ENV"
           echo "LLVM_SYS_180_PREFIX=$(brew --prefix llvm@18)" >> "$GITHUB_ENV"
+      - name: SDL2 и SDL2_ttf из официальных сборок libsdl.org
+        run: |
+          set -e
+          curl -fsSL -o /tmp/SDL2.dmg https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.dmg
+          curl -fsSL -o /tmp/SDL2_ttf.dmg https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-2.24.0.dmg
+          hdiutil attach -nobrowse -quiet /tmp/SDL2.dmg -mountpoint /tmp/SDL2m
+          hdiutil attach -nobrowse -quiet /tmp/SDL2_ttf.dmg -mountpoint /tmp/SDL2ttfm
+          sudo cp /tmp/SDL2m/SDL2.framework/Versions/A/SDL2 /usr/local/lib/libSDL2-2.0.0.dylib
+          sudo cp /tmp/SDL2ttfm/SDL2_ttf.framework/Versions/A/SDL2_ttf /usr/local/lib/libSDL2_ttf-2.0.0.dylib
+          sudo install_name_tool -id /usr/local/lib/libSDL2-2.0.0.dylib /usr/local/lib/libSDL2-2.0.0.dylib
+          sudo install_name_tool -id /usr/local/lib/libSDL2_ttf-2.0.0.dylib /usr/local/lib/libSDL2_ttf-2.0.0.dylib
+          sudo install_name_tool -change @rpath/SDL2.framework/Versions/A/SDL2 /usr/local/lib/libSDL2-2.0.0.dylib /usr/local/lib/libSDL2_ttf-2.0.0.dylib
+          sudo codesign --force -s - /usr/local/lib/libSDL2-2.0.0.dylib /usr/local/lib/libSDL2_ttf-2.0.0.dylib
+          sudo ln -sf libSDL2-2.0.0.dylib /usr/local/lib/libSDL2.dylib
+          sudo ln -sf libSDL2_ttf-2.0.0.dylib /usr/local/lib/libSDL2_ttf.dylib
+          hdiutil detach -quiet /tmp/SDL2m
+          hdiutil detach -quiet /tmp/SDL2ttfm
       - name: Сборка компилятора и приложения
         env:
           RUST_BACKTRACE: "1"
