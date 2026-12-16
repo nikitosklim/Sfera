@@ -242,11 +242,23 @@ mark{background:#2368dc;color:#fff}
 #мод-таблица td{vertical-align:middle}
 @media (max-width:760px){.загрузки-таблица td.действия{white-space:normal;text-align:left}}
 
-/* ---- реклама: тихий квадрат в конце страницы ---- */
-.реклама{margin:40px 0 28px;display:flex;flex-direction:column;align-items:center;gap:8px}
-.реклама-окно{width:300px;height:250px;max-width:100%;border:1px solid var(--line);background:var(--sunk);overflow:hidden}
-.реклама-окно.пусто{background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(59,156,255,.05) 10px 11px),var(--sunk)}
+/* ---- реклама в конце страницы: до четырёх баннеров в ряд ---- */
+.реклама-раздел{margin:44px 0 30px;display:flex;flex-direction:column;gap:10px}
+.реклама-ряд{display:grid;gap:14px;align-items:stretch}
+.реклама-ряд.кол-1{grid-template-columns:minmax(0,1fr)}
+.реклама-ряд.кол-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.реклама-ряд.кол-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.реклама-ряд.кол-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.реклама-ячейка{width:100%;min-height:250px;max-width:100%;overflow:hidden}
+.реклама-заглушка{min-height:180px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:10px;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(59,156,255,.05) 10px 11px),var(--sunk);color:var(--muted);font-size:1rem;text-align:center;padding:18px}
 .реклама-подпись{margin:0;font-size:.82rem;color:var(--muted)}
 .реклама-подпись a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .реклама-подпись a:hover{color:var(--ink)}
-@media (max-width:760px){.реклама-окно{width:100%;height:auto;aspect-ratio:6/5;max-width:300px}}
+@media (max-width:900px){
+  .реклама-ряд.кол-3,.реклама-ряд.кол-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:700px){
+  .реклама-ряд.кол-3,.реклама-ряд.кол-4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .реклама-ряд.кол-3 .реклама-ячейка:nth-child(n+3),.реклама-ряд.кол-4 .реклама-ячейка:nth-child(n+3){display:none}
+  .реклама-ячейка{min-height:200px}
+}
