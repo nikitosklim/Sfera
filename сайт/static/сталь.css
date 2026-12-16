@@ -243,7 +243,8 @@ mark{background:#2368dc;color:#fff}
 @media (max-width:760px){.загрузки-таблица td.действия{white-space:normal;text-align:left}}
 
 /* ---- реклама в конце страницы: до четырёх баннеров в ряд ---- */
-.реклама-раздел{margin:44px 0 30px;display:flex;flex-direction:column;gap:10px}
+.реклама-полоса{position:relative;z-index:1;background:var(--bg);border-top:1px solid var(--line);padding:28px 0 22px}
+.реклама-раздел{margin:0;display:flex;flex-direction:column;gap:10px}
 .реклама-ряд{display:grid;gap:14px;align-items:stretch}
 .реклама-ряд.кол-1{grid-template-columns:minmax(0,1fr)}
 .реклама-ряд.кол-2{grid-template-columns:repeat(2,minmax(0,1fr))}
