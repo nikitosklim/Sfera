@@ -9,6 +9,14 @@ name: Сборка релиза
 # Каждая платформа независима: если одна не собралась, остальные архивы всё равно останутся.
 on:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: "Раннер macOS ARM (macos-15 обычно свободен; macos-26 — запасной)"
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
   push:
     tags: ["v[0-9]*"]
 
@@ -60,16 +68,14 @@ jobs:
             релиз/Sfera-Setup-Linux-*.deb
 
   macos:
-    name: macOS (Apple Silicon) ${{ matrix.image }}
+    name: macOS (Apple Silicon)
     timeout-minutes: 60
-    # Два arm64-образа: в часы нехватки машин GitHub не выдаёт раннер для одного
-    # из них и отменяет джобу через 15 минут ожидания — второй образ всё равно попробует.
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [macos-15, macos-26]
-    continue-on-error: true
-    runs-on: ${{ matrix.image }}
+    # Один arm64-образ. Попытка добавить второй (macos-26) как запасной ломала
+    # зелёный статус сборки: если GitHub не выдавал для него машину, джоба
+    # отменялась через 15 минут, и весь запуск считался упавшим, хотя архив
+    # с macos-15 был уже собран. Поэтому собираем на одном образе; если
+    # macos-15 не выдали, запустите workflow вручную и выберите macos-26.
+    runs-on: ${{ github.event.inputs.macos_runner || 'macos-15' }}
     steps:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
@@ -91,59 +97,19 @@ jobs:
           rustc --version
           "$(brew --prefix llvm@18)/bin/llvm-config" --version
           bash -x ./собрать-релиз-macos.sh
-      - name: Имена файлов с меткой образа
-        run: |
-          cd релиз
-          mv Sfera-Panel-macOS.zip "Sfera-Panel-macOS-${{ matrix.image }}.zip"
-          for f in Sfera-Setup-macOS-*.dmg; do mv "$f" "${f%.dmg}-${{ matrix.image }}.dmg"; done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sfera-panel-macos-arm64-${{ matrix.image }}
-          path: |
-            релиз/Sfera-Panel-macOS-${{ matrix.image }}.zip
-            релиз/Sfera-Setup-macOS-*-${{ matrix.image }}.dmg
-
-  macos-arm-publish:
-    name: macOS (Apple Silicon) — итог
-    needs: [macos]
-    if: always()
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: sfera-panel-macos-arm64-*
-          path: собранное
-          merge-multiple: true
-      - name: Выбрать собранный образ и дать общее имя
-        run: |
-          cd собранное
-          IMG=""
-          for i in macos-15 macos-26; do
-            if [ -f "Sfera-Panel-macOS-$i.zip" ]; then IMG="$i"; break; fi
-          done
-          if [ -z "$IMG" ]; then
-            echo "Архива панели для Apple Silicon нет: оба arm64-раннера не дали машину."
-            exit 1
-          fi
-          mv "Sfera-Panel-macOS-$IMG.zip" Sfera-Panel-macOS.zip
-          for f in Sfera-Setup-macOS-*-$IMG.dmg; do
-            if [ -f "$f" ]; then mv "$f" "${f%-$IMG.dmg}.dmg"; fi
-          done
-          rm -f Sfera-Panel-macOS-macos-*.zip Sfera-Setup-macOS-*-macos-*.dmg
-          ls -la
       - uses: actions/upload-artifact@v4
         with:
           name: sfera-panel-macos-arm64
           path: |
-            собранное/Sfera-Panel-macOS.zip
-            собранное/Sfera-Setup-macOS-*.dmg
+            релиз/Sfera-Panel-macOS.zip
+            релиз/Sfera-Setup-macOS-*.dmg
       - name: Приложить к релизу
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            собранное/Sfera-Panel-macOS.zip
-            собранное/Sfera-Setup-macOS-*.dmg
+            релиз/Sfera-Panel-macOS.zip
+            релиз/Sfera-Setup-macOS-*.dmg
 
   android:
     name: Android (ARM64, с компилятором)
