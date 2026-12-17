@@ -21,7 +21,24 @@ if [ -n "$OLDTAG" ]; then echo "## Обновление с $OLDVER на $NEWVER"
 echo
 
 # Служебные коммиты (версия, слияния, черновики) в описание не попадают.
-SUBJECTS=$(git log --no-merges --pretty='%s' $RANGE | grep -viE '^(версия |merge|wip|fixup|squash)' || true)
+# Коммиты, которые меняют только файлы сайта (папка «сайт/»), тоже не
+# попадают: это описание компилятора, а не журнал изменений сайта —
+# реклама, подтверждения домена и вёрстка страниц к нему не относятся.
+ONLY_SITE() { # хеш коммита
+  local FILES
+  FILES=$(git -c core.quotepath=false diff-tree --no-commit-id --name-only -r "$1" 2>/dev/null) || return 1
+  [ -n "$FILES" ] || return 1
+  ! printf '%s\n' "$FILES" | grep -qv '^сайт/'
+}
+
+SUBJECTS=""
+while IFS=$'\t' read -r HASH SUBJ; do
+  [ -n "$HASH" ] || continue
+  echo "$SUBJ" | grep -qiE '^(версия |merge|wip|fixup|squash)' && continue
+  ONLY_SITE "$HASH" && continue
+  SUBJECTS="${SUBJECTS}${SUBJ}"$'\n'
+done < <(git log --no-merges --pretty='%H%x09%s' $RANGE)
+SUBJECTS="${SUBJECTS%$'\n'}"
 if [ -z "$SUBJECTS" ]; then echo "Изменений в коде компилятора нет."; exit 0; fi
 
 PRINTGROUP() { # заголовок, регулярное выражение
