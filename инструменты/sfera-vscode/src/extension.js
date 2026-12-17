@@ -29,6 +29,8 @@ const ВИДЫ = {
   'метод': vscode.CompletionItemKind.Method,
   'поле': vscode.CompletionItemKind.Field,
   'структура': vscode.CompletionItemKind.Struct,
+  'перечисление': vscode.CompletionItemKind.Struct,
+  'вариант': vscode.CompletionItemKind.Field,
   'контракт': vscode.CompletionItemKind.Interface,
   'константа': vscode.CompletionItemKind.Constant,
   'модуль': vscode.CompletionItemKind.Module,
