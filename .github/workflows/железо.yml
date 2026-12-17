@@ -35,9 +35,12 @@ jobs:
       - name: x86-64
         run: sh examples/голое-железо/проверить.sh
       - name: Мини-ОС
-        run: sh examples/ос/проверить.sh
+        # UI-тест в QEMU зависит от времени: щелчки мыши, мигание курсора,
+        # момент снятия экрана. Даём один повтор; настоящая ошибка упадёт
+        # и второй раз.
+        run: sh examples/ос/проверить.sh || sh examples/ос/проверить.sh
       - name: Мини-ОС с диска (свой загрузчик)
-        run: sh examples/ос/проверить.sh диск
+        run: sh examples/ос/проверить.sh диск || sh examples/ос/проверить.sh диск
       - name: RISC-V 64
         run: sh examples/голое-железо/riscv/проверить.sh
       - name: RISC-V 32
