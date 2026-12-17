@@ -7,6 +7,14 @@ name: Сборка компилятора
 # Запуск вручную (Run workflow) собирает архивы как артефакты, без публикации релиза.
 on:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: "Раннер macOS ARM (macos-15 обычно свободен; macos-26 — запасной)"
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
   push:
     tags: ["compiler-v[0-9]*"]
 
@@ -51,17 +59,13 @@ jobs:
           path: релиз/Sfera-Compiler-Linux.tar.xz
 
   macos-arm:
-    name: macOS (Apple Silicon) ${{ matrix.image }}
+    name: macOS (Apple Silicon)
     timeout-minutes: 60
-    # Два arm64-образа: если для одного в пуле GitHub нет свободных машин
-    # (джоба отменяется через 15 минут ожидания), второй всё равно попробует.
-    # Недостача архива всё равно попадёт в проверку полноты релиза.
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [macos-15, macos-26]
-    continue-on-error: true
-    runs-on: ${{ matrix.image }}
+    # Один arm64-образ. Второй образ держать в матрице нельзя: если GitHub
+    # не выдаст для него машину, джоба отменяется и весь прогон становится
+    # красным, хотя остальные платформы и релиз уже собраны. При проблеме
+    # с macos-15 запустите workflow вручную и выберите macos-26.
+    runs-on: ${{ github.event.inputs.macos_runner || 'macos-15' }}
     steps:
       - uses: actions/checkout@v5
       - name: Установка зависимостей
@@ -92,11 +96,11 @@ jobs:
           for N in запустить сфера_lsp сфера_пакеты отладчик сфера; do cp "target/release/$N" "$D/bin/$N"; done
           cp -r стандартная_библиотека "$D/lib/sfera/стандартная_библиотека"
           "$D/bin/запустить" --версия | tee "$D/версия.txt"
-          tar -czf "релиз/Sfera-Compiler-macOS-ARM-${{ matrix.image }}.tar.gz" -C релиз Sfera-Compiler-macOS-ARM
+          tar -czf "релиз/Sfera-Compiler-macOS-ARM.tar.gz" -C релиз Sfera-Compiler-macOS-ARM
       - uses: actions/upload-artifact@v4
         with:
-          name: compiler-macos-arm-${{ matrix.image }}
-          path: релиз/Sfera-Compiler-macOS-ARM-${{ matrix.image }}.tar.gz
+          name: compiler-macos-arm
+          path: релиз/Sfera-Compiler-macOS-ARM.tar.gz
 
   macos-intel:
     name: macOS (Intel)
@@ -245,13 +249,6 @@ jobs:
       - name: Суммы и описание
         run: |
           cd собранное
-          # Архивов ARM может быть один или два (с разных образов) — оставляем один под общим именем.
-          if [ -f Sfera-Compiler-macOS-ARM-macos-15.tar.gz ]; then
-            mv Sfera-Compiler-macOS-ARM-macos-15.tar.gz Sfera-Compiler-macOS-ARM.tar.gz
-          elif [ -f Sfera-Compiler-macOS-ARM-macos-26.tar.gz ]; then
-            mv Sfera-Compiler-macOS-ARM-macos-26.tar.gz Sfera-Compiler-macOS-ARM.tar.gz
-          fi
-          rm -f Sfera-Compiler-macOS-ARM-macos-*.tar.gz
           sha256sum Sfera-Compiler-* > ../SHA256SUMS
           cd ..
           cat SHA256SUMS
