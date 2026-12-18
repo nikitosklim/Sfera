@@ -9,7 +9,9 @@ name: Расширение VS Code
 #   publish = true  — после сборки выложить все пакеты в маркетплейс VS Code
 #                     (доверенная публикация через OIDC: политика у издателя sfera-lang,
 #                     репозиторий nikitosklim/Sfera, файл vscode.yml; либо секрет VSCE_PAT).
-# Также срабатывает при теге вида vscode-v0.4.0: тогда пакеты публикуются сами.
+# Также срабатывает при теге вида vscode-v0.4.0: тогда пакеты публикуются в
+# маркетплейс сами. Публичные релизы GitHub создаёт только сборка компилятора;
+# VS Code-пакеты остаются артефактами Actions.
 #
 # Сервер собирается БЕЗ LLVM (--no-default-features): ему LLVM не нужен, поэтому сборка быстрая.
 on:
@@ -151,8 +153,3 @@ jobs:
           else
             npx --yes @vscode/vsce publish --skip-duplicate --oidc --packagePath пакеты/*.vsix
           fi
-      - name: Приложить пакеты к релизу
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: пакеты/*.vsix
