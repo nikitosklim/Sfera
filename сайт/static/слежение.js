@@ -58,3 +58,27 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', старт); else старт();
 })();
+
+// Запоминаем прокрутку бокового меню документации между страницами.
+(function () {
+  'use strict';
+  var меню = document.querySelector('.док-темы');
+  if (!меню) return;
+  var ключ = 'сфера_док_прокрутка';
+  try {
+    var сохранено = window.localStorage.getItem(ключ);
+    if (сохранено !== null) {
+      var значение = parseInt(сохранено, 10);
+      if (!isNaN(значение) && значение > 0) меню.scrollTop = значение;
+    }
+  } catch (e) {}
+  var ждём = false;
+  меню.addEventListener('scroll', function () {
+    if (ждём) return;
+    ждём = true;
+    window.requestAnimationFrame(function () {
+      ждём = false;
+      try { window.localStorage.setItem(ключ, String(меню.scrollTop)); } catch (e) {}
+    });
+  }, { passive: true });
+})();

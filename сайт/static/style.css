@@ -705,6 +705,12 @@ html{scroll-behavior:smooth}
 .док-темы a:hover{background:var(--bg-soft)}
 .док-темы a.текущая{background:var(--accent-soft);border-left-color:var(--accent);font-weight:650;color:var(--accent)}
 .док-темы .док-все{font-weight:650}
+.док-группа{margin:16px 0 4px}
+.док-группа>summary{cursor:pointer;font-size:.84rem;letter-spacing:.02em;color:var(--muted);font-weight:700;padding:4px 2px;list-style:none}
+.док-группа>summary::-webkit-details-marker{display:none}
+.док-группа>summary::after{content:" ▸";color:var(--muted)}
+.док-группа[open]>summary::after{content:" ▾"}
+.док-группа>a{padding-left:22px}
 @media (max-width:1180px){.материал.док{grid-template-columns:260px minmax(0,1fr)}.материал.док .toc{display:none}}
 @media (max-width:900px){
   .материал.док,.материал.док:not(:has(.toc)){grid-template-columns:minmax(0,1fr);gap:16px}
