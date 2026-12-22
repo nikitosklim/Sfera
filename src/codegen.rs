@@ -2528,6 +2528,25 @@ impl<'ctx> Кодогенератор<'ctx> {
         }
     }
 
+    /// На Apple Silicon macOS для `struct dirent` объявлен только 64-битный
+    /// вариант функции, и он называется просто `readdir` — без суффикса
+    /// `$INODE64`, который нужен при сборке под Intel. Выбираем имя по
+    /// целевой платформе, а не по ОС машины, на которой идёт сборка.
+    pub fn применить_имя_readdir(&self, целевая_платформа: Option<&str>) {
+        let цель_мак_арм = match целевая_платформа {
+            Some(тройка) if тройка.contains("apple") => {
+                тройка.starts_with("arm64") || тройка.starts_with("aarch64")
+            }
+            Some(_) => false,
+            None => cfg!(target_os = "macos") && cfg!(target_arch = "aarch64"),
+        };
+        if цель_мак_арм {
+            if let Some(ф) = self.модуль.get_function("readdir$INODE64") {
+                ф.as_global_value().set_name("readdir");
+            }
+        }
+    }
+
     /// Сборка под WebAssembly (wasm32): в libc там size_t и long по 32 бита, а компилятор объявляет
     /// такие функции с 64-битными числами. Чтобы подписи совпали, вызовы идут в обёртки
     /// sfera_wasm_* (они лежат в src/wasm_заглушки.c и зовут настоящие функции).
@@ -2541,6 +2560,7 @@ impl<'ctx> Кодогенератор<'ctx> {
 
     pub fn записать_объектный_файл(&self, путь: &std::path::Path, целевая_платформа: Option<&str>) -> Result<(), ОшибкаКодогенерации> {
         use inkwell::targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine};
+        self.применить_имя_readdir(целевая_платформа);
         if целевая_платформа.map_or(false, |т| т.starts_with("wasm32")) {
             self.применить_имена_wasm();
         }
