@@ -97,6 +97,9 @@ done
 # --- Версия из имени установщика ---
 VERSION=$(ls "$RAW"/Sfera-Setup-Linux-*.deb 2>/dev/null | head -n 1 | sed -E 's#.*/Sfera-Setup-Linux-(.*)\.deb#\1#')
 if [ -z "$VERSION" ]; then
+    VERSION=$(ls "$RAW"/Sfera-Setup-Linux-*.rpm 2>/dev/null | head -n 1 | sed -E 's#.*/Sfera-Setup-Linux-(.*)\.rpm#\1#')
+fi
+if [ -z "$VERSION" ]; then
     VERSION=$(grep -m1 '^version' "$ROOT/Cargo.toml" | sed 's/.*"\(.*\)".*/\1/')
 fi
 [ -n "$VERSION" ] || { echo "Не удалось определить версию сборки."; exit 1; }
@@ -114,6 +117,7 @@ stage() {
 # --- Даём файлам имена, по которым сайт определяет систему и версию ---
 stage "$RAW/Sfera-Panel-Linux.tar.xz"           "Sfera-Panel-Linux-$VERSION.tar.xz"
 stage "$RAW/Sfera-Setup-Linux-$VERSION.deb"     "Sfera-Setup-Linux-$VERSION.deb"
+stage "$RAW/Sfera-Setup-Linux-$VERSION.rpm"     "Sfera-Setup-Linux-$VERSION.rpm"
 stage "$RAW/Sfera-Panel-Windows.zip"            "Sfera-Panel-Windows-$VERSION.zip"
 stage "$RAW/Sfera-Setup-Windows-$VERSION.exe"   "Sfera-Setup-Windows-$VERSION.exe"
 stage "$RAW/Sfera-Panel-macOS.zip"              "Sfera-Panel-macOS-ARM-$VERSION.zip"
@@ -128,10 +132,13 @@ title_description() {
     case "$1" in
         Sfera-Panel-Linux-*.tar.xz)
             TITLE="Сфера для Linux: архив"
-            DESC="Для дистрибутивов без .deb. Установите clang, libsdl2 и libsdl2-ttf (и libffi8, libzstd1, libtinfo6, если их нет) и запустите ./Sfera-Panel.sh." ;;
+            DESC="Универсальный архив для Linux. Debian/Ubuntu: sudo apt install clang libsdl2-dev libsdl2-ttf-dev. ALT Linux p11: sudo apt-get install clang libSDL2-devel libSDL2_ttf-devel libffi8 libzstd libtinfo6 zlib. Затем запустите ./Sfera-Panel.sh." ;;
         Sfera-Setup-Linux-*.deb)
             TITLE="Сфера для Linux: пакет .deb"
             DESC="Пакет для Ubuntu 22.04+, Debian 12+, Astra Linux 1.8 и производных. Установка: sudo apt install ./$1. Зависимости подтянутся сами, пункт «Панель Сферы» появится в меню приложений." ;;
+        Sfera-Setup-Linux-*.rpm)
+            TITLE="Сфера для Linux: пакет .rpm (ALT Linux p11)"
+            DESC="Пакет для ALT Linux p11. Установка: sudo apt-get install ./$1 (или sudo rpm -Uvh $1). Зависимости подтянутся из репозитория ALT, пункт «Панель Сферы» появится в меню приложений." ;;
         Sfera-Panel-macOS-ARM-*.zip)
             TITLE="Сфера для macOS: архив (Apple Silicon)"
             DESC="Приложение в архиве для Mac с чипами M1 и новее. Распакуйте и перенесите в «Программы». Из этого архива панель обновляет сама себя." ;;

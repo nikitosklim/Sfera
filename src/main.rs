@@ -533,6 +533,7 @@ fn подсказать_если_нет_sdl(библиотеки: &[String], с�
     eprintln!("  macOS:  brew install sdl2 sdl2_ttf");
     eprintln!("  Ubuntu: sudo apt install libsdl2-dev libsdl2-ttf-dev");
     eprintln!("  Fedora: sudo dnf install SDL2-devel SDL2_ttf-devel");
+    eprintln!("  ALT Linux: sudo apt-get install libSDL2-devel libSDL2_ttf-devel");
     eprintln!("После установки снова выполни: запустить файл.код");
 }
 
@@ -598,7 +599,7 @@ fn слинковать_исполняемый_файл(путь_o: &str, имя
                 }
             };
 
-            let mut команда = Command::new("clang");
+            let mut команда = Command::new(найти_clang());
             команда
                 .arg(format!("--target={}", тройка))
                 .arg(format!("--sysroot={}", sysroot))
@@ -1381,6 +1382,23 @@ fn найти_clang() -> String {
             }
         }
     }
+
+    // ALT Linux ставит clang версионными командами (clang-18, clang-19, …)
+    // и не всегда создаёт общую ссылку «clang». Поэтому ищем не только
+    // простое имя, но и распространённые версионные варианты. На Windows
+    // ветка выше уже вернула найденный путь или оставила «clang».
+    if !cfg!(target_os = "windows") {
+        for кандидат in ["clang", "clang-18", "clang-19", "clang-20", "clang-21", "clang-22"] {
+            let работает = std::process::Command::new(кандидат)
+                .arg("--version")
+                .output()
+                .map(|вывод| вывод.status.success())
+                .unwrap_or(false);
+            if работает {
+                return кандидат.to_string();
+            }
+        }
+    }
     "clang".to_string()
 }
 
@@ -1564,6 +1582,7 @@ fn запустить_конвертер(аргументы: &[String]) {
 // через небольшой загрузчик (сайт: static/sfera-wasm.js) или в wasmtime/Node.
 fn слинковать_wasm(путь_o: &str, имя_программы: &str, дополнительные_библиотеки: &[String]) {
     use std::process::Command;
+    let clang = найти_clang();
     let системная = std::env::var("SFERA_WASI_SYSROOT").unwrap_or_else(|_| "/usr/lib/wasm32-wasi".to_string());
     if !std::path::Path::new(&format!("{}/libc.a", системная)).exists() {
         eprintln!(
@@ -1584,7 +1603,7 @@ fn слинковать_wasm(путь_o: &str, имя_программы: &str, 
         let п = системная.replace("/lib/wasm32-wasi", "/include/wasm32-wasi");
         if п != системная && std::path::Path::new(&п).exists() { Some(п) } else { None }
     });
-    let mut кланг = Command::new("clang");
+    let mut кланг = Command::new(&clang);
     кланг.args(["--target=wasm32-wasi", "-O1"]);
     if let Some(п) = &заголовки {
         кланг.arg("-isystem").arg(п);
@@ -1613,7 +1632,7 @@ fn слинковать_wasm(путь_o: &str, имя_программы: &str, 
     // Библиотека compiler-rt для wasm32 (нужна для 128-битной арифметики и т.п.):
     // Debian/Ubuntu: apt install libclang-rt-18-dev-wasm32. Папку можно задать SFERA_WASI_BUILTINS.
     let папка_builtins = std::env::var("SFERA_WASI_BUILTINS").ok().or_else(|| {
-        let в = Command::new("clang").arg("--print-resource-dir").output().ok()?;
+        let в = Command::new(&clang).arg("--print-resource-dir").output().ok()?;
         let корень = String::from_utf8_lossy(&в.stdout).trim().to_string();
         let папка = format!("{}/lib/wasi", корень);
         if std::path::Path::new(&format!("{}/libclang_rt.builtins-wasm32.a", папка)).exists() { Some(папка) } else { None }

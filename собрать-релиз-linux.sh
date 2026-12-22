@@ -1,7 +1,8 @@
 #!/bin/bash
 # собрать-релиз-linux.sh — собирает архив Sfera-Panel-Linux.tar.xz: панель
 # разработчика + компилятор + стандартная библиотека. Запускать из корня
-# репозитория на Linux (нужны Rust, LLVM 18, libsdl2-dev, libsdl2-ttf-dev):
+# репозитория на Linux (нужны Rust, LLVM 18, libsdl2-dev, libsdl2-ttf-dev,
+# dpkg-dev и rpm для сборки .deb и .rpm):
 #   LLVM_SYS_180_PREFIX=/usr/lib/llvm-18 ./собрать-релиз-linux.sh
 #
 # Архив собирается под системную glibc. Собирайте на Ubuntu 22.04 (glibc 2.35):
@@ -16,13 +17,13 @@ VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
 PANEL_VERSION=$(grep -A1 'функция текущая_версия' инструменты/панель-разработчика/панель_unix.код | grep -o '"[^"]*"' | head -1 | tr -d '"')
 [ -n "$PANEL_VERSION" ] || PANEL_VERSION="$VERSION"
 
-echo "1/5  Собираю компилятор..."
+echo "1/6  Собираю компилятор..."
 cargo build --release
 
-echo "2/5  Собираю панель разработчика..."
+echo "2/6  Собираю панель разработчика..."
 (cd инструменты/панель-разработчика && "$ROOT/target/release/запустить" панель_unix.код --только-собрать --линковать SDL2 --линковать SDL2_ttf --линковать m)
 
-echo "3/5  Раскладываю файлы..."
+echo "3/6  Раскладываю файлы..."
 OUT="$ROOT/релиз"
 DIR="$OUT/Sfera-Panel-Linux"
 rm -rf "$DIR"
@@ -71,6 +72,8 @@ cat > "$DIR/ЧИТАЙ_МЕНЯ.txt" <<README
 
 1. Установите зависимости (Ubuntu 22.04+, Debian 12+, Astra Linux 1.8+):
      sudo apt install clang libsdl2-2.0-0 libsdl2-ttf-2.0-0 libffi8 libzstd1 libtinfo6 zenity
+   ALT Linux p11:
+     sudo apt-get install libSDL2-devel libSDL2_ttf-devel clang libffi8 libzstd libtinfo6 zlib
 2. Запустите панель:   ./Sfera-Panel.sh
    (значок в меню приложений: ./Установить-ярлык.sh)
 3. На вкладке «Сфера» нажмите «Установить Сферу» и выберите папку
@@ -83,11 +86,14 @@ cat > "$DIR/ЧИТАЙ_МЕНЯ.txt" <<README
 Исходный код и документация: https://github.com/nikitosklim/Sfera
 README
 
-echo "4/5  Упаковываю архив..."
+echo "4/6  Упаковываю архив..."
 strip "$DIR/Sfera-Panel" "$DIR"/bin/запустить "$DIR"/bin/сфера_lsp "$DIR"/bin/сфера_пакеты "$DIR"/bin/отладчик "$DIR"/bin/сфера 2>/dev/null || true
 rm -f "$OUT/Sfera-Panel-Linux.tar.gz"
 tar -cJf "$OUT/Sfera-Panel-Linux.tar.xz" -C "$OUT" Sfera-Panel-Linux
 echo "Готово: $OUT/Sfera-Panel-Linux.tar.xz ($(du -h "$OUT/Sfera-Panel-Linux.tar.xz" | cut -f1))"
 
-echo "5/5  Собираю установочный пакет (.deb)..."
+echo "5/6  Собираю установочный пакет (.deb)..."
 ./инструменты/установщик/собрать-deb.sh "$DIR" "$OUT" "$PANEL_VERSION"
+
+echo "6/6  Собираю установочный пакет (.rpm для ALT Linux p11)..."
+./инструменты/установщик/собрать-rpm.sh "$DIR" "$OUT" "$PANEL_VERSION"

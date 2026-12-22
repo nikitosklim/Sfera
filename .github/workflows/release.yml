@@ -7,7 +7,8 @@ name: Сборка релиза
 # Публичные релизы GitHub создаёт только сборка компилятора (compiler-v...).
 # Собираются: Linux, Windows, macOS (Apple Silicon и Intel), Android.
 # Кроме архивов (zip / tar.xz) собираются установочные файлы: Windows — Sfera-Setup-Windows-<версия>.exe,
-# macOS — Sfera-Setup-macOS-<ARM|Intel>-<версия>.dmg, Linux — Sfera-Setup-Linux-<версия>.deb.
+# macOS — Sfera-Setup-macOS-<ARM|Intel>-<версия>.dmg,
+# Linux — Sfera-Setup-Linux-<версия>.deb и .rpm (для ALT Linux p11).
 # Каждая платформа независима: если одна не собралась, остальные архивы всё равно останутся.
 on:
   workflow_dispatch:
@@ -40,7 +41,7 @@ jobs:
           echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm18.list
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries
           for i in 1 2 3 4; do
-            if sudo apt-get update && sudo apt-get install -y --fix-missing llvm-18-dev libpolly-18-dev libzstd-dev libffi-dev zlib1g-dev libxml2-dev clang clang-18 libsdl2-dev libsdl2-ttf-dev xz-utils; then
+            if sudo apt-get update && sudo apt-get install -y --fix-missing llvm-18-dev libpolly-18-dev libzstd-dev libffi-dev zlib1g-dev libxml2-dev clang clang-18 libsdl2-dev libsdl2-ttf-dev xz-utils rpm; then
               exit 0
             fi
             echo "Попытка $i не удалась, повторяем"
@@ -61,6 +62,7 @@ jobs:
           path: |
             релиз/Sfera-Panel-Linux.tar.xz
             релиз/Sfera-Setup-Linux-*.deb
+            релиз/Sfera-Setup-Linux-*.rpm
 
   macos:
     name: macOS (Apple Silicon)

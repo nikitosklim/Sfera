@@ -2476,6 +2476,16 @@
     вернуть нет;
 конец
 
+// В ALT Linux clang ставится версионными пакетами: команда называется
+// clang-18 (или другой версии), а общей ссылки clang может не быть.
+// Сфера сама умеет находить такие команды при линковке, поэтому панель
+// должна считать clang установленным в любом из этих вариантов.
+функция есть_clang_команда(): верно
+    вернуть команда_доступна("clang") или команда_доступна("clang-18")
+        или команда_доступна("clang-19") или команда_доступна("clang-20")
+        или команда_доступна("clang-21") или команда_доступна("clang-22");
+конец
+
 // Есть ли SDL2 или SDL2_ttf на этой машине. Проверяем обычные места
 // Homebrew, системные каталоги Linux и Mac. Имена с версией тоже бывают
 // нужны, когда символической ссылки нет.
@@ -2497,7 +2507,7 @@
 // тело_проверки_среды, поэтому «Проверить среду» и список не спорят.
 функция обновить_состояние_компонентов(Состояние с): целое
     с.есть_библиотека = файл_есть(с.папка + "/lib/sfera/стандартная_библиотека/хеш.код");
-    с.есть_clang = команда_доступна("clang");
+    с.есть_clang = есть_clang_команда();
     с.есть_path = нет;
     если (длина(с.папка) больше 0)
         с.есть_path = содержит(прочитать_среду("PATH"), с.папка + "/bin");
@@ -2574,21 +2584,32 @@
     б = б + "\n";
     б = б + "  echo '✓ SDL2/SDL2_ttf установлены через Homebrew'\n";
     б = б + "else\n";
+    б = б + "  ALT=0\n";
+    б = б + "  if [ -f /etc/altlinux-release ]; then ALT=1; fi\n";
     б = б + "  PKG=''\n";
     б = б + "  if command -v apt-get >/dev/null 2>&1; then PKG='apt-get'; elif command -v dnf >/dev/null 2>&1; then PKG='dnf'; elif command -v yum >/dev/null 2>&1; then PKG='yum'; elif command -v pacman >/dev/null 2>&1; then PKG='pacman'; elif command -v zypper >/dev/null 2>&1; then PKG='zypper'; fi\n";
-    б = б + "  if [ -z \"§PKG\" ]; then echo '✗ Не знаю, как ставить SDL2 в этой системе. Поставь libsdl2-dev и libsdl2-ttf-dev вручную.'; exit 1; fi\n";
+    б = б + "  if [ -z \"§PKG\" ]; then echo '✗ Не знаю, как ставить SDL2 в этой системе. ALT Linux: libSDL2-devel libSDL2_ttf-devel, Debian/Ubuntu: libsdl2-dev libsdl2-ttf-dev.'; exit 1; fi\n";
     б = б + "  SUDO=''\n";
     б = б + "  if [ \"§(id -u)\" != \"0\" ]; then\n";
-    б = б + "    if command -v pkexec >/dev/null 2>&1; then SUDO='pkexec'; elif sudo -n true 2>/dev/null; then SUDO='sudo -n'; else echo '✗ Нужны права администратора: запусти панель из терминала или поставь SDL2 вручную (sudo apt install libsdl2-dev libsdl2-ttf-dev).'; exit 1; fi\n";
+    б = б + "    if command -v pkexec >/dev/null 2>&1; then SUDO='pkexec'; elif sudo -n true 2>/dev/null; then SUDO='sudo -n'; else echo '✗ Нужны права администратора: запусти панель из терминала или поставь SDL2 вручную (Debian/Ubuntu: libsdl2-dev libsdl2-ttf-dev; ALT Linux: libSDL2-devel libSDL2_ttf-devel).'; exit 1; fi\n";
     б = б + "  fi\n";
-    б = б + "  if [ \"§PKG\" = 'apt-get' ]; then §SUDO apt-get update; §SUDO apt-get install -y ";
+    б = б + "  if [ \"§PKG\" = 'apt-get' ]; then §SUDO apt-get update\n";
+    б = б + "    if [ \"§ALT\" = '1' ]; then §SUDO apt-get install -y ";
+    если (нужна_sdl)
+        б = б + "libSDL2-devel ";
+    конец
+    если (нужен_sdl_ttf)
+        б = б + "libSDL2_ttf-devel ";
+    конец
+    б = б + "\n";
+    б = б + "    else §SUDO apt-get install -y ";
     если (нужна_sdl)
         б = б + "libsdl2-dev ";
     конец
     если (нужен_sdl_ttf)
         б = б + "libsdl2-ttf-dev ";
     конец
-    б = б + "\n";
+    б = б + "\n    fi\n";
     б = б + "  elif [ \"§PKG\" = 'dnf' ] || [ \"§PKG\" = 'yum' ]; then §SUDO §PKG install -y ";
     если (нужна_sdl)
         б = б + "SDL2-devel ";
@@ -2635,7 +2656,7 @@
     конец
     если (нужен_clang)
         б = б + "echo 'Проверяю clang...'\n";
-        б = б + "if command -v clang >/dev/null 2>&1; then\n";
+        б = б + "if command -v clang >/dev/null 2>&1 || command -v clang-18 >/dev/null 2>&1 || command -v clang-19 >/dev/null 2>&1 || command -v clang-20 >/dev/null 2>&1 || command -v clang-21 >/dev/null 2>&1 || command -v clang-22 >/dev/null 2>&1; then\n";
         б = б + "  echo '✓ clang уже установлен'\n";
         б = б + "else\n";
         б = б + "  OS=§(uname -s)\n";
@@ -2659,7 +2680,7 @@
         б = б + "    elif [ \"§PKG\" = 'pacman' ]; then §SUDO pacman -Sy --noconfirm clang\n";
         б = б + "    elif [ \"§PKG\" = 'zypper' ]; then §SUDO zypper --non-interactive install clang\n";
         б = б + "    fi\n";
-        б = б + "    if ! command -v clang >/dev/null 2>&1; then echo '✗ clang не установился — смотри сообщения выше.'; exit 1; fi\n";
+        б = б + "    if ! command -v clang >/dev/null 2>&1 && ! command -v clang-18 >/dev/null 2>&1 && ! command -v clang-19 >/dev/null 2>&1 && ! command -v clang-20 >/dev/null 2>&1 && ! command -v clang-21 >/dev/null 2>&1 && ! command -v clang-22 >/dev/null 2>&1; then echo '✗ clang не установился — смотри сообщения выше.'; exit 1; fi\n";
         б = б + "  fi\n";
         б = б + "fi\n";
         б = б + "echo '✓ clang готов'\n";
@@ -2682,7 +2703,7 @@
     б = б + "if [ -x \"" + д + "D/bin/запустить\" ]; then echo \"✓ Сфера установлена: " + д + "D\"; else echo \"✗ Сфера не установлена по этому пути\"; fi\n";
     б = б + "if [ -d \"" + д + "D/lib/sfera/стандартная_библиотека\" ]; then echo \"✓ Стандартная библиотека на месте\"; else echo \"✗ Нет стандартной библиотеки: нажми «Установить Сферу» на странице «Сфера»\"; fi\n";
     б = б + "if command -v запустить >/dev/null 2>&1; then echo \"✓ Команда «запустить» видна в терминале\"; else echo \"✗ Команда «запустить» не найдена в PATH: открой новый терминал или переустанови Сферу\"; fi\n";
-    б = б + "if command -v clang >/dev/null 2>&1; then echo \"✓ clang найден: он нужен для сборки программ\"; else echo \"✗ clang не найден: на macOS выполни xcode-select --install, на Linux поставь пакет clang\"; fi\n";
+    б = б + "if command -v clang >/dev/null 2>&1 || command -v clang-18 >/dev/null 2>&1 || command -v clang-19 >/dev/null 2>&1 || command -v clang-20 >/dev/null 2>&1 || command -v clang-21 >/dev/null 2>&1 || command -v clang-22 >/dev/null 2>&1; then echo \"✓ clang найден: он нужен для сборки программ\"; else echo \"✗ clang не найден: на macOS выполни xcode-select --install, на Linux поставь пакет clang\"; fi\n";
     б = б + "if [ -w \"" + д + "D\" ]; then echo \"✓ Папка установки доступна для записи (обновления компилятора смогут встать)\"; else echo \"✗ Папка установки закрыта для записи: обновления не встанут\"; fi\n";
     б = б + "if curl -fsS --max-time 8 -o /dev/null https://api.github.com/repos/nikitosklim/Sfera >/dev/null 2>&1; then echo \"✓ Связь с GitHub есть (проверка обновлений работает)\"; else echo \"✗ Нет связи с GitHub: обновления компилятора не будут проверяться\"; fi\n";
     б = б + "if command -v code >/dev/null 2>&1 || [ -x \"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code\" ]; then echo \"✓ VS Code найден\"; else echo \"✗ VS Code не найден: плагин ставить некуда\"; fi\n";
