@@ -35,6 +35,8 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
+#include <wchar.h>
 #include <direct.h>
 
 /* По issue #3 (Windows 10 LTSC, MSVC 14.29): codegen.rs вызывает snprintf
@@ -351,4 +353,223 @@ int sfera_win_mkdir(const char *путь, int права) {
         return _mkdir(путь);
     }
     return _wmkdir(wп);
+}
+
+/* ------------------------------------------------------------------------
+ * UTF-8 команды и прямой запуск программ (без cmd.exe).
+ *
+ * system() и _wsystem() передают командную строку в cmd.exe. Обычный
+ * system(const char*) на Windows сначала переводит UTF-8 байты в ANSI
+ * (CP_ACP) — кириллица в пути и аргументах превращается в кракозябры.
+ * _wsystem принимает уже UTF-16, поэтому используем его, предварительно
+ * переключив кодовую страницу консоли на UTF-8. Для программ, которым
+ * оболочка не нужна, есть отдельный прямой запуск через CreateProcessW.
+ * ---------------------------------------------------------------------- */
+
+static wchar_t *sfera_win_utf8_в_wide_выделить(const char *текст) {
+    size_t длина;
+    size_t ёмкость;
+    wchar_t *широкий;
+    if (!текст) return NULL;
+    длина = strlen(текст);
+    ёмкость = длина + 1;
+    широкий = (wchar_t *)malloc(ёмкость * sizeof(wchar_t));
+    if (!широкий) return NULL;
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, текст, -1, широкий, (int)ёмкость) == 0) {
+        if (MultiByteToWideChar(CP_ACP, 0, текст, -1, широкий, (int)ёмкость) == 0) {
+            free(широкий);
+            return NULL;
+        }
+    }
+    return широкий;
+}
+
+int sfera_win_system_utf8(const char *команда) {
+    wchar_t *широкая = sfera_win_utf8_в_wide_выделить(команда);
+    wchar_t *с_кодовой_страницей;
+    size_t длина;
+    int итог;
+    if (!широкая) return -1;
+    длина = wcslen(широкая);
+    с_кодовой_страницей = (wchar_t *)malloc((длина + 32) * sizeof(wchar_t));
+    if (!с_кодовой_страницей) {
+        free(широкая);
+        return -1;
+    }
+    _snwprintf(с_кодовой_страницей, длина + 32, L"chcp 65001>nul & %ls", широкая);
+    с_кодовой_страницей[длина + 31] = L'\0';
+    итог = _wsystem(с_кодовой_страницей);
+    free(с_кодовой_страницей);
+    free(широкая);
+    return итог;
+}
+
+typedef struct SferaWinDir {
+    HANDLE handle;
+    WIN32_FIND_DATAW данные;
+    int первый;
+    char имя_utf8[4096];
+} SferaWinDir;
+
+void *sfera_win_opendir_utf8(const char *путь) {
+    wchar_t широкий[SFERA_WIN_ПУТЬ];
+    wchar_t маска[SFERA_WIN_ПУТЬ + 4];
+    SferaWinDir *состояние;
+    HANDLE поиск;
+    size_t длина;
+    if (!путь || sfera_win_в_wide(путь, широкий, SFERA_WIN_ПУТЬ) == 0) return NULL;
+    длина = wcslen(широкий);
+    while (длина > 1 && (широкий[длина - 1] == L'\\' || широкий[длина - 1] == L'/')) {
+        широкий[длина - 1] = L'\0';
+        длина = длина - 1;
+    }
+    if (_snwprintf(маска, SFERA_WIN_ПУТЬ + 3, L"%ls\\*", широкий) < 0) return NULL;
+    маска[SFERA_WIN_ПУТЬ + 3] = L'\0';
+    состояние = (SferaWinDir *)malloc(sizeof(SferaWinDir));
+    if (!состояние) return NULL;
+    поиск = FindFirstFileW(маска, &состояние->данные);
+    if (поиск == INVALID_HANDLE_VALUE) {
+        free(состояние);
+        return NULL;
+    }
+    состояние->handle = поиск;
+    состояние->первый = 1;
+    состояние->имя_utf8[0] = '\0';
+    return (void *)состояние;
+}
+
+char *sfera_win_readdir_utf8(void *указатель) {
+    SferaWinDir *состояние = (SferaWinDir *)указатель;
+    if (!состояние) return NULL;
+    for (;;) {
+        if (состояние->первый) {
+            состояние->первый = 0;
+        } else if (!FindNextFileW(состояние->handle, &состояние->данные)) {
+            return NULL;
+        }
+        if (WideCharToMultiByte(CP_UTF8, 0, состояние->данные.cFileName, -1,
+                                состояние->имя_utf8, (int)sizeof(состояние->имя_utf8), NULL, NULL) == 0) {
+            continue;
+        }
+        return состояние->имя_utf8;
+    }
+}
+
+int sfera_win_closedir_utf8(void *указатель) {
+    SferaWinDir *состояние = (SferaWinDir *)указатель;
+    if (!состояние) return -1;
+    if (состояние->handle != INVALID_HANDLE_VALUE) FindClose(состояние->handle);
+    free(состояние);
+    return 0;
+}
+
+static int sfera_win_дописать_w(wchar_t **буфер, size_t *длина, size_t *ёмкость,
+                                const wchar_t *часть, size_t количество) {
+    size_t нужная = *длина + количество + 1;
+    if (нужная > *ёмкость) {
+        size_t новая = *ёмкость ? *ёмкость : 64;
+        wchar_t *больший;
+        while (новая < нужная) новая = новая * 2;
+        больший = (wchar_t *)realloc(*буфер, новая * sizeof(wchar_t));
+        if (!больший) return 0;
+        *буфер = больший;
+        *ёмкость = новая;
+    }
+    if (количество) memcpy(*буфер + *длина, часть, количество * sizeof(wchar_t));
+    *длина = *длина + количество;
+    (*буфер)[*длина] = L'\0';
+    return 1;
+}
+
+static int sfera_win_дописать_аргумент(wchar_t **буфер, size_t *длина, size_t *ёмкость,
+                                       const wchar_t *аргумент) {
+    int нужны_кавычки = !аргумент[0];
+    const wchar_t *п;
+    size_t слэшей = 0;
+    size_t i;
+    for (п = аргумент; *п; ++п) {
+        if (*п == L' ' || *п == L'\t' || *п == L'"' || *п == L'\n' || *п == L'\v') {
+            нужны_кавычки = 1;
+            break;
+        }
+    }
+    if (!нужны_кавычки) {
+        return sfera_win_дописать_w(буфер, длина, ёмкость, аргумент, wcslen(аргумент));
+    }
+    if (!sfera_win_дописать_w(буфер, длина, ёмкость, L"\"", 1)) return 0;
+    for (п = аргумент; ; ++п) {
+        if (*п == L'\\') {
+            слэшей = слэшей + 1;
+            continue;
+        }
+        if (*п == L'"') {
+            for (i = 0; i < слэшей * 2 + 1; ++i) {
+                if (!sfera_win_дописать_w(буфер, длина, ёмкость, L"\\", 1)) return 0;
+            }
+            if (!sfera_win_дописать_w(буфер, длина, ёмкость, L"\"", 1)) return 0;
+            слэшей = 0;
+            continue;
+        }
+        if (*п == L'\0') {
+            for (i = 0; i < слэшей * 2; ++i) {
+                if (!sfera_win_дописать_w(буфер, длина, ёмкость, L"\\", 1)) return 0;
+            }
+            break;
+        }
+        for (i = 0; i < слэшей; ++i) {
+            if (!sfera_win_дописать_w(буфер, длина, ёмкость, L"\\", 1)) return 0;
+        }
+        слэшей = 0;
+        if (!sfera_win_дописать_w(буфер, длина, ёмкость, п, 1)) return 0;
+    }
+    return sfera_win_дописать_w(буфер, длина, ёмкость, L"\"", 1);
+}
+
+int sfera_win_run_program_utf8(char **argv) {
+    wchar_t *программа;
+    wchar_t *командная_строка = NULL;
+    size_t длина = 0;
+    size_t ёмкость = 0;
+    STARTUPINFOW старт;
+    PROCESS_INFORMATION процесс;
+    DWORD код = 0;
+    int i;
+    if (!argv || !argv[0]) return -1;
+    программа = sfera_win_utf8_в_wide_выделить(argv[0]);
+    if (!программа) return -1;
+    if (!sfera_win_дописать_w(&командная_строка, &длина, &ёмкость, программа, wcslen(программа))) {
+        free(программа);
+        return -1;
+    }
+    for (i = 1; argv[i]; ++i) {
+        wchar_t *аргумент = sfera_win_utf8_в_wide_выделить(argv[i]);
+        if (!аргумент) {
+            free(командная_строка);
+            free(программа);
+            return -1;
+        }
+        if (!sfera_win_дописать_w(&командная_строка, &длина, &ёмкость, L" ", 1) ||
+            !sfera_win_дописать_аргумент(&командная_строка, &длина, &ёмкость, аргумент)) {
+            free(аргумент);
+            free(командная_строка);
+            free(программа);
+            return -1;
+        }
+        free(аргумент);
+    }
+    memset(&старт, 0, sizeof(старт));
+    memset(&процесс, 0, sizeof(процесс));
+    старт.cb = sizeof(старт);
+    if (!CreateProcessW(программа, командная_строка, NULL, NULL, TRUE, 0, NULL, NULL, &старт, &процесс)) {
+        free(командная_строка);
+        free(программа);
+        return -1;
+    }
+    WaitForSingleObject(процесс.hProcess, INFINITE);
+    GetExitCodeProcess(процесс.hProcess, &код);
+    CloseHandle(процесс.hThread);
+    CloseHandle(процесс.hProcess);
+    free(командная_строка);
+    free(программа);
+    return (int)код;
 }
