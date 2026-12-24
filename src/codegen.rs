@@ -9494,21 +9494,98 @@ impl<'ctx> Кодогенератор<'ctx> {
         
             let глобальный_argv = self.модуль.get_global("глобальный_argv")
                 .ok_or_else(|| ошибка("внутренняя ошибка: глобальный_argv не была объявлена"))?;
+            let глобальный_argc = self.модуль.get_global("глобальный_argc")
+                .ok_or_else(|| ошибка("внутренняя ошибка: глобальный_argc не была объявлена"))?;
         
+            let argc_i32 = self.билдер.build_load(
+                self.контекст.i32_type(), 
+                глобальный_argc.as_pointer_value(), 
+                "argc_имя")
+                .map_err(|e| ошибка(format!("ошибка чтения argc: {:?}", e)))?
+                .into_int_value();
+
+
             let argv = self.билдер.build_load(указатель_на_текст_указатель, глобальный_argv.as_pointer_value(), "argv")
                 .map_err(|e| ошибка(format!("ошибка чтения argv: {:?}", e)))?
                 .into_pointer_value();
 
+            let argc = self.билдер.build_int_cast(
+                argc_i32, 
+                self.контекст.i64_type(), 
+                "argc_i64_имя")
+                .map_err(|e| ошибка(format!("ошибка приведения argc: {:?}", e)))?;
+            
+            // Проверка argc на нуль.
             let ноль = self.контекст.i64_type().const_int(0, false);
-            let адрес = unsafe {
-                self.билдер.build_gep(текст_указатель, argv, &[ноль], "argv_0_адрес")
-                .map_err(|e| ошибка(format!("ошибка адресации argv_0_адресс: {:?}", e)))?
-            };
+            let argc_равен_нулю = self.билдер.build_int_compare(
+                inkwell::IntPredicate::EQ, 
+                argc, 
+                ноль, 
+                "argc_равен_нулю")
+                .map_err(|e| ошибка(format!("ошибка сравнения argc: {:?}", e)))?;
 
-            let имя = self.билдер.build_load(текст_указатель, адрес, "argv_0")
-                .map_err(|e| ошибка(format!("ошибка чтения argv_0: {:?}", e)))?;
+            // Условие, что argc == 0
+            let функция = self.текущая_функция
+                .ok_or_else(|| ошибка("внутренняя ошибка: 'имя_исполняемого_файла' вызван вне тела функции"))?;
+            let блок_есть_имя = self.контекст.append_basic_block(функция, "имя_есть");
+            let блок_нет_имя = self.контекст.append_basic_block(функция, "имя_пусто");
+            let блок_слияние = self.контекст.append_basic_block(функция, "имя_слияние");
 
-            Ok(имя)
+            self.билдер.build_conditional_branch(argc_равен_нулю, блок_нет_имя, блок_есть_имя)
+                .map_err(|e| ошибка(format!("ошибка ветвления: {:?}", e)))?;
+
+            // Если argc >= 1
+            self.билдер.position_at_end(блок_есть_имя);
+            let индекс_ноль = self.контекст.i64_type().const_int(0, false);
+            let адрес_argv_0 = unsafe {
+                self.билдер.build_gep(текст_указатель, argv, &[индекс_ноль], "адрес_argv_0")
+                .map_err(|e| ошибка(format!("ошибка адресации argv[0]: {:?}", e)))?
+            };             
+            let argv_0 = self.билдер.build_load(текст_указатель, адрес_argv_0, "argv_0")
+                .map_err(|e| ошибка(format!("ошибка чтения argv[0]: {:?}", e)))?;
+
+            let strdup = self.модуль.get_function("strdup")
+                .ok_or_else(|| ошибка("внутренняя ошибка: strdup не была объявлена"))?;
+            let argv_0_копия = self.билдер.build_call(strdup, &[argv_0.into()], "argv_0_копия")
+                .map_err(|e| ошибка(format!("ошибка вызова strdup: {:?}", e)))?
+                .try_as_basic_value()
+                .left()
+                .ok_or_else(|| ошибка("strdup не вернул значение"))?;
+
+            // Конец условия. Переход в выбор результата
+            self.билдер.build_unconditional_branch(блок_слияние)
+                .map_err(|e| ошибка(format!("ошибка перехода: {:?}", e)))?;
+
+            // Если argc == 0
+            self.билдер.position_at_end(блок_нет_имя);
+            let пустой_литерал = self.контекст.const_string(b"\0", false);
+            let глобальный_пустой = self.модуль.add_global(
+                self.контекст.i8_type().array_type(1),
+                Some(inkwell::AddressSpace::default()),
+                "пустой_литерал_имя_программы"
+            );
+            глобальный_пустой.set_initializer(&пустой_литерал);
+            глобальный_пустой.set_constant(true);
+
+            let пустая_строка = self.билдер.build_call(strdup, &[глобальный_пустой.as_pointer_value().into()], "пустая_строка_копия")
+                .map_err(|e| ошибка(format!("ошибка вызова strdup: {:?}", e)))?
+                .try_as_basic_value()
+                .left()
+                .ok_or_else(|| ошибка("strdup не вернул значение"))?;
+
+            // Конец условия. Переход в выбор результата
+            self.билдер.build_unconditional_branch(блок_слияние)
+                .map_err(|e| ошибка(format!("ошибка перехода: {:?}", e)))?;
+
+            //Выбор результата
+            self.билдер.position_at_end(блок_слияние);
+            let phi = self.билдер.build_phi(текст_указатель, "имя_исполняемого_файла_phi")
+                .map_err(|e| ошибка(format!("ошибка создания phi: {:?}", e)))?;
+            phi.add_incoming(&[
+                (&argv_0_копия, блок_есть_имя),
+                (&пустая_строка, блок_нет_имя)
+            ]);
+            Ok(phi.as_basic_value())
         }
     }
 
@@ -16818,7 +16895,7 @@ fn является_текст_порождающим_builtin(выражение
             // безусловным — срабатывал при КАЖДОЙ конкатенации с
             // результатом верно_в_текст, включая самый первый, простейший
             // пример из документации языка.
-            "регистр_в_верхний" | "регистр_в_нижний" | "целое_в_текст" | "дробное_в_текст"
+            "регистр_в_верхний" | "регистр_в_нижний" | "целое_в_текст" | "дробное_в_текст" | "имя_исполняемого_файла"
         ),
         _ => false,
     }
