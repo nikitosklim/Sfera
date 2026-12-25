@@ -1,0 +1,36 @@
+name: Зеркало GitVerse
+
+# После каждого пуша в main и каждой метки GitHub сам отправляет код
+# на https://gitverse.ru/sferalanguage/Sfera
+# Токен GitVerse лежит в секрете репозитория GITVERSE_TOKEN.
+on:
+  push:
+    branches: [main]
+    tags: ["*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Отправить на GitVerse
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Отправить main и метки
+        env:
+          GITVERSE_TOKEN: ${{ secrets.GITVERSE_TOKEN }}
+        run: |
+          if [ -z "$GITVERSE_TOKEN" ]; then
+            echo "Секрет GITVERSE_TOKEN не задан."
+            exit 1
+          fi
+          # Токен в URL не печатаем: git remote и ошибки пуша не должны его показать.
+          git remote add gitverse "https://${GITVERSE_TOKEN}@gitverse.ru/sferalanguage/Sfera.git"
+          git push gitverse HEAD:refs/heads/main
+          git push gitverse --tags
+          echo "GitVerse обновлён: https://gitverse.ru/sferalanguage/Sfera"
