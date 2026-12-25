@@ -159,8 +159,8 @@ DOCS_STAGE="$W/docs-stage"
 rm -rf "$DOCS_STAGE"; mkdir -p "$DOCS_STAGE"
 cp -r "$ROOT/сайт/content/docs" "$DOCS_STAGE/docs"
 cp -r "$ROOT/сайт/content/lessons" "$DOCS_STAGE/lessons"
-cp -r "$ROOT/examples" "$DOCS_STAGE/examples"
-tar -cf "$LIBS/libsfera_docs.so" -C "$DOCS_STAGE" docs lessons examples
+cp -r "$ROOT/примеры" "$DOCS_STAGE/примеры"
+tar -cf "$LIBS/libsfera_docs.so" -C "$DOCS_STAGE" docs lessons примеры
 
 echo "4/8  Компилирую Java-обвязку SDL..."
 rm -rf "$W/classes" "$W/dex"; mkdir -p "$W/classes" "$W/dex"

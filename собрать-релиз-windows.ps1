@@ -70,7 +70,7 @@ Copy-Item $ПанельExe (Join-Path $Папка "Sfera-Panel.exe")
 foreach ($имя in @("запустить.exe", "сфера_lsp.exe", "сфера_пакеты.exe", "отладчик.exe", "сфера.exe")) {
     Copy-Item (Join-Path $Релиз $имя) (Join-Path $Папка "bin\$имя")
 }
-Copy-Item (Join-Path $Корень "examples\привет.код") (Join-Path $Папка "bin\привет.код")
+Copy-Item (Join-Path $Корень "примеры\привет.код") (Join-Path $Папка "bin\привет.код")
 # Иконка окна панели (Sfera-Panel.bmp подхватывается при запуске) и файл иконки для ярлыков.
 Copy-Item (Join-Path $Корень "инструменты\иконки\окно.bmp") (Join-Path $Папка "Sfera-Panel.bmp")
 Copy-Item (Join-Path $Корень "инструменты\иконки\Sfera.ico") (Join-Path $Папка "Sfera.ico")

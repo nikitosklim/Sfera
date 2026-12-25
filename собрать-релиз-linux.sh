@@ -30,7 +30,7 @@ rm -rf "$DIR"
 mkdir -p "$DIR/bin" "$DIR/lib/sfera"
 cp инструменты/панель-разработчика/панель_unix "$DIR/Sfera-Panel"
 for NAME in запустить сфера_lsp сфера_пакеты отладчик сфера; do cp "target/release/$NAME" "$DIR/bin/$NAME"; done
-cp examples/привет.код "$DIR/bin/привет.код"
+cp примеры/привет.код "$DIR/bin/привет.код"
 cp README.md "$DIR/README.md"
 cp инструменты/иконки/окно.bmp "$DIR/Sfera-Panel.bmp"
 mkdir -p "$DIR/icons"

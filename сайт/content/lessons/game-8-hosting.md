@@ -15,7 +15,7 @@
 ```
 git clone https://github.com/nikitosklim/Sfera
 cd Sfera && cargo build --release
-cd examples/игры_сервер
+cd примеры/игры_сервер
 ../../target/release/запустить игровой_сервер_параллельный.код --только-собрать
 ../../target/release/запустить мультиплеер_пример.код --только-собрать
 ../../target/release/запустить арена_пример.код --только-собрать

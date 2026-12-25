@@ -56,7 +56,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/bin" "$APP/Contents/Resources/lib/sfera"
 cp инструменты/панель-разработчика/панель_unix "$APP/Contents/MacOS/Sfera-Panel"
 for NAME in запустить сфера_lsp сфера_пакеты отладчик сфера; do cp "target/release/$NAME" "$APP/Contents/Resources/bin/$NAME"; done
-cp examples/привет.код "$APP/Contents/Resources/bin/привет.код"
+cp примеры/привет.код "$APP/Contents/Resources/bin/привет.код"
 cp README.md "$APP/Contents/Resources/README.md"
 cp инструменты/иконки/Sfera.icns "$APP/Contents/Resources/Sfera.icns"
 cp -r стандартная_библиотека "$APP/Contents/Resources/lib/sfera/стандартная_библиотека"

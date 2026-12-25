@@ -214,4 +214,4 @@
 2
 ```
 
-Исходник лежит в репозитории: [examples/кликер.код](https://github.com/nikitosklim/Sfera/blob/main/examples/кликер.код).
+Исходник лежит в репозитории: [примеры/кликер.код](https://github.com/nikitosklim/Sfera/blob/main/примеры/кликер.код).

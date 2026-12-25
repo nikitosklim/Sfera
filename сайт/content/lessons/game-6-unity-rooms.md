@@ -29,7 +29,7 @@ await к.Сеть.СказатьВсем("x=10,y=20");
 3. **Андроид:** Player Settings → Other Settings → **Internet Access: Require**.
 4. Соберите на телефон и запустите ещё и в редакторе: на каждом устройстве должен появиться второй куб.
 
-Если в редакторе работает, а на телефоне нет: **Managed Stripping Level → Disabled**, затем `adb logcat -s Unity`. Полная инструкция — [тест_на_андроид.md](https://github.com/nikitosklim/Sfera/blob/main/examples/игры_сервер/тест_на_андроид.md).
+Если в редакторе работает, а на телефоне нет: **Managed Stripping Level → Disabled**, затем `adb logcat -s Unity`. Полная инструкция — [тест_на_андроид.md](https://github.com/nikitosklim/Sfera/blob/main/примеры/игры_сервер/тест_на_андроид.md).
 
 ## Ограничения
 
