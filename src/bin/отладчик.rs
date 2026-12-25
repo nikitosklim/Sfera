@@ -141,7 +141,7 @@ fn разобрать(строка: &str, движок: Движок, файл: 
         "переменные" | "локальные" => Разбор::Отправить(if гдб {
             vec!["info args".to_string(), "info locals".to_string()]
         } else {
-            vec!["frame variable".to_string()]
+            vec!["frame variable --depth 2".to_string()]
         }),
         "значение" | "покажи" | "печать" | "чему" | "что" => {
             let выражение: String = остаток_строки
