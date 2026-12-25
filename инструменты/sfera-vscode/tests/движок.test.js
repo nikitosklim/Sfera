@@ -1,5 +1,5 @@
 'use strict';
-// Проверка движка подсказок на настоящей стандартной библиотеке. Запуск: node tests/движок.test.js
+// Проверка движка подсказок на настоящей стандартной библиотеке. Запуск: node тесты/движок.test.js
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');

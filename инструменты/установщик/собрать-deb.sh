@@ -18,7 +18,7 @@ rm -rf "$PKG/opt/sfera-panel/Установить-ярлык.sh" "$PKG/opt/sfera
 
 for N in 16 24 32 48 64 128 256 512; do
     mkdir -p "$PKG/usr/share/icons/hicolor/${N}x${N}/apps"
-    cp "$ROOT/инструменты/иконки/linux/${N}x${N}.png" "$PKG/usr/share/icons/hicolor/${N}x${N}/apps/sfera-panel.png"
+    cp "$ROOT/инструменты/иконки/линукс/${N}x${N}.png" "$PKG/usr/share/icons/hicolor/${N}x${N}/apps/sfera-panel.png"
 done
 
 cat > "$PKG/usr/bin/sfera-panel" <<'LAUNCH'

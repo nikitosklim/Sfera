@@ -509,7 +509,7 @@
     текст папка_lib = базовая_папка + "\\lib\\sfera";
     б = б + "if not exist \"" + папка_lib + "\" mkdir \"" + папка_lib + "\"\r\n";
     б = б + "if exist \"%%SRC%%\\..\\lib\\sfera\\pthread_win.o\" copy /Y \"%%SRC%%\\..\\lib\\sfera\\pthread_win.o\" \"" + папка_lib + "\\pthread_win.o\" >nul\r\n";
-    б = б + "if not exist \"" + папка_lib + "\\pthread_win.o\" if exist \"%%SRC%%\\..\\..\\рантайм_windows\\pthread_win.o\" copy /Y \"%%SRC%%\\..\\..\\рантайм_windows\\pthread_win.o\" \"" + папка_lib + "\\pthread_win.o\" >nul\r\n";
+    б = б + "if not exist \"" + папка_lib + "\\pthread_win.o\" if exist \"%%SRC%%\\..\\..\\рантайм_виндовс\\pthread_win.o\" copy /Y \"%%SRC%%\\..\\..\\рантайм_виндовс\\pthread_win.o\" \"" + папка_lib + "\\pthread_win.o\" >nul\r\n";
     б = б + "if not exist \"" + папка_lib + "\\pthread_win.o\" if exist \"%%LOCALAPPDATA%%\\Сфера\\lib\\sfera\\pthread_win.o\" copy /Y \"%%LOCALAPPDATA%%\\Сфера\\lib\\sfera\\pthread_win.o\" \"" + папка_lib + "\\pthread_win.o\" >nul\r\n";
     // Стандартная библиотека: из релизного пакета, из репозитория или из прежней установки.
     б = б + "if not exist \"" + папка_lib + "\\стандартная_библиотека\\*\" if exist \"%%SRC%%\\..\\lib\\sfera\\стандартная_библиотека\" xcopy /E /I /Y /Q \"%%SRC%%\\..\\lib\\sfera\\стандартная_библиотека\" \"" + папка_lib + "\\стандартная_библиотека\" >nul\r\n";

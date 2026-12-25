@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{полный_заголовок}}</title>
+<meta name="description" content="{{описание}}">
+<meta name="robots" content="index,follow">
+<meta property="og:site_name" content="Сфера">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="{{полный_заголовок}}">
+<meta property="og:description" content="{{описание}}">
+<meta property="og:image" content="https://xn--80ajfm5aev7c8a.xn--p1ai/статика/icon-512.png">
+{{проверка}}
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/статика/icon-192.png">
+<link rel="apple-touch-icon" href="/статика/apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Сфера","alternateName":["Sfera","язык Сфера","языксфера"],"description":"Язык программирования на русском","url":"https://xn--80ajfm5aev7c8a.xn--p1ai/","inLanguage":"ru"}</script>
+<link rel="stylesheet" href="/статика/style.css">
+<link rel="stylesheet" href="/статика/сталь.css">
+<noscript><style>.инфо-текст[hidden]{display:block}.инфо-кнопка{display:none}.доп,.скрыта{display:flex!important}.плейлист .доп{display:list-item!important}.плейлист-ещё,.показать-все{display:none}.файл-панель[hidden]{display:block}</style></noscript>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/статика/logo.png" alt=""><span class="brand-имя">Сфера</span></a>
+    <nav class="site-nav" id="шапка-нав" aria-label="Основная навигация">
+      <a href="/попробовать">Попробовать</a>
+      <a href="/обучение">Обучение</a>
+      <a href="/статьи">Статьи</a>
+      <a href="/пакеты">Пакеты</a>
+      <a href="/форум">Форум</a>
+      <a href="/о-языке">О языке</a>
+    </nav>
+    <div class="header-actions">
+      <div class="ещё" id="шапка-ещё">
+        <button class="ещё-кнопка" id="шапка-ещё-кнопка" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="шапка-ещё-меню">Ещё <span aria-hidden="true">▾</span></button>
+        <div class="ещё-меню" id="шапка-ещё-меню" hidden>
+          <form class="ещё-поиск" action="/поиск" role="search"><input type="search" name="q" placeholder="Поиск по сайту" aria-label="Поиск по сайту" autocomplete="off"><button type="submit" aria-label="Найти">Найти</button></form>
+          <div class="ещё-черта"></div>
+          <div class="ещё-лишние" id="шапка-лишние"></div>
+          <a href="/поддержать">❤️ Поддержать</a>
+        </div>
+      </div>
+      <a class="button" href="/загрузки">Скачать</a>
+      <a class="профиль" id="шапка-аккаунт" href="/аккаунт" title="Аккаунт">Войти</a>
+    </div>
+  </div>
+</header>
+<main>
+{{содержимое}}
+{{реклама}}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-cols">
+      <div>
+        <a class="brand" href="/"><img src="/статика/logo.png" alt="">Сфера</a>
+        <p class="footer-about" style="margin-top:12px">Компилируемый язык программирования на русском. Мы делаем его открытым: код на GitHub, лицензия MIT.</p>
+      </div>
+      <div>
+        <h4>Изучение</h4>
+        <ul>
+          <li><a href="/уроки/быстрый-старт">Быстрый старт</a></li>
+          <li><a href="/обучение">Обучение: курсы, уроки, примеры</a></li>
+          <li><a href="/документация">Документация</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Проект</h4>
+        <ul>
+          <li><a href="/о-языке">О языке</a></li>
+          <li><a href="/статьи">Статьи</a></li>
+          <li><a href="/вопросы">Частые вопросы</a></li>
+          <li><a href="/загрузки">Загрузки</a></li>
+          <li><a href="/поддержать">Поддержать проект</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Сообщество</h4>
+        <ul>
+          <li><a href="/форум">Форум</a></li>
+          <li><a href="https://github.com/nikitosklim/Sfera">GitHub</a></li>
+          <li><a href="https://github.com/nikitosklim/Sfera/issues">Сообщить об ошибке</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Контакты</h4>
+        <ul>
+          <li><a href="mailto:почта@языксфера.рф">почта@языксфера.рф</a></li>
+          <li><a href="/статьи/конкурс-лучшая-программа">Конкурс</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>{{счётчик}}</span>
+      <span>Связаться с нами: <a href="mailto:почта@языксфера.рф">почта@языксфера.рф</a></span>
+      <span>Мы написали этот сайт и его сервер на самой «Сфере», без внешних веб-библиотек. Собственная статистика просмотров и времени на страницах ведётся без cookie и без IP-адресов; кроме неё, на сайте работает Яндекс Метрика (счётчик отключается настройкой «Не отслеживать» в браузере).</span>
+    </div>
+  </div>
+</footer>
+<script>
+/* Яндекс Метрика: не грузим в админке, при «Не отслеживать» и для владельца сайта (cookie sfera_own). */
+(function () {
+  try {
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+    if (document.cookie.indexOf('sfera_own=1') >= 0) return;
+    var п = decodeURIComponent(location.pathname);
+    if (п.indexOf('/управление') === 0 || п.indexOf('/admin') === 0) return;
+  } catch (e) {}
+  (function (m, e, t, r, i, k, a) {
+    m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+    m[i].l = 1 * new Date();
+    k = e.createElement(t); a = e.getElementsByTagName(t)[0]; k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
+  })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js?id=114069274', 'ym');
+  ym(114069274, 'init', { ssr: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, referrer: document.referrer, url: location.href });
+})();
+</script>
+<script src="/статика/шапка.js" defer></script>
+<script src="/статика/слежение.js" defer></script>
+<script src="/статика/копирование-кода.js" defer></script>
+<script src="/статика/инфо.js" defer></script>
+<script src="/статика/обучение.js" defer></script>
+<script src="/статика/проект.js" defer></script>
+<script src="/статика/попробуй-сам.js" defer></script>
+<script src="/статика/решения.js" defer></script>
+<script src="/статика/картинки.js" defer></script>
+<script src="/статика/сфера-хост.js" data-модуль="стат аккаунт" data-запас="/статика/stat.js /статика/аккаунт.js" defer></script>
+</body>
+</html>

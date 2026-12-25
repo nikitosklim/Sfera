@@ -73,7 +73,7 @@ ls "$LIBS"
 
 echo "3/8  Компилирую панель на Сфере (libmain.so)..."
 rm -rf "$W/src"; mkdir -p "$W/src"
-cp инструменты/android/панель_android.код "$W/src/"
+cp инструменты/андроид/панель_android.код "$W/src/"
 cp инструменты/панель-разработчика/тема.код "$W/src/"
 sed -i "s|вернуть \"[0-9.]*\"; // @ВЕРСИЯ@|вернуть \"$VERSION\"; // @ВЕРСИЯ@|" "$W/src/панель_android.код"
 (cd "$W/src" && PATH="$TOOLCHAIN/bin:$PATH" SFERA_ANDROID_LIBDIR="$LIBS" \
@@ -90,14 +90,14 @@ T="$W/шаблон"
 rm -rf "$T"; mkdir -p "$T/classes" "$T/dex" "$T/libs"
 javac --release 8 -nowarn -cp "$ANDROID_JAR" -d "$T/classes" \
     $(find "$W/SDL/android-project/app/src/main/java" -name '*.java') \
-    инструменты/android/приложение/AppActivity.java 2>&1 | grep -v '^Note:\|warning' || true
+    инструменты/андроид/приложение/AppActivity.java 2>&1 | grep -v '^Note:\|warning' || true
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 21 --output "$T/dex" $(find "$T/classes" -name '*.class')
 for so in libSDL2.so libSDL2_ttf.so libc++_shared.so; do
     [ -f "$LIBS/$so" ] && cp "$LIBS/$so" "$T/libs/$so"
 done
 cp "$LIBS/libmain.so" "$T/libs/libmain.so"   # заглушка: при упаковке заменяется программой пользователя
-"$BT/aapt2" compile --dir инструменты/android/apk/res -o "$T/res.zip"
-"$BT/aapt2" link -o "$T/base.apk" "$T/res.zip" -I "$ANDROID_JAR" --manifest инструменты/android/приложение/AndroidManifest.xml \
+"$BT/aapt2" compile --dir инструменты/андроид/apk/res -o "$T/res.zip"
+"$BT/aapt2" link -o "$T/base.apk" "$T/res.zip" -I "$ANDROID_JAR" --manifest инструменты/андроид/приложение/AndroidManifest.xml \
     --min-sdk-version 21 --target-sdk-version 28 --version-code "$CODE" --version-name "$VERSION"
 python3 - "$T" "$FONT" "$MONO" <<'PYEND'
 import sys, glob, os, zipfile
@@ -109,7 +109,7 @@ with zipfile.ZipFile(os.path.join(t, "base.apk"), "a") as z:
     z.write(font, "assets/font.ttf", zipfile.ZIP_DEFLATED)
     z.write(mono, "assets/mono.ttf", zipfile.ZIP_DEFLATED)
     # Фон главной страницы: сцена «Тайга» с сайта, 540x960.
-    z.write("инструменты/android/apk/assets/fon.bmp", "assets/fon.bmp", zipfile.ZIP_DEFLATED)
+    z.write("инструменты/андроид/apk/assets/fon.bmp", "assets/fon.bmp", zipfile.ZIP_DEFLATED)
 PYEND
 cp "$T/base.apk" "$OUT/Sfera-App-Template.apk"
 if [ -f target/release/сфера_apk ]; then
@@ -129,7 +129,7 @@ if [ -f "$BIN/запустить" ] && [ -f "$BIN/lld" ]; then
     echo "3b/8  Добавляю компилятор в APK..."
     cp "$BIN/запустить" "$LIBS/libsferac.so"
     cp "$BIN/lld" "$LIBS/liblld.so"
-    "$TOOLCHAIN/bin/aarch64-linux-android23-clang" -O2 инструменты/android/apk/clang_shim.c -o "$LIBS/libsfera_clang.so"
+    "$TOOLCHAIN/bin/aarch64-linux-android23-clang" -O2 инструменты/андроид/apk/clang_shim.c -o "$LIBS/libsfera_clang.so"
     SR="$SYSROOT/usr/lib/aarch64-linux-android/23"
     cp "$SR/crtbegin_dynamic.o" "$LIBS/libsfera_crtbegin.so"
     cp "$SR/crtend_android.o" "$LIBS/libsfera_crtend.so"
@@ -157,23 +157,23 @@ fi
 mkdir -p "$LIBS"
 DOCS_STAGE="$W/docs-stage"
 rm -rf "$DOCS_STAGE"; mkdir -p "$DOCS_STAGE"
-cp -r "$ROOT/сайт/content/docs" "$DOCS_STAGE/docs"
-cp -r "$ROOT/сайт/content/lessons" "$DOCS_STAGE/lessons"
+cp -r "$ROOT/сайт/content/документация" "$DOCS_STAGE/документация"
+cp -r "$ROOT/сайт/content/уроки" "$DOCS_STAGE/уроки"
 cp -r "$ROOT/примеры" "$DOCS_STAGE/примеры"
-tar -cf "$LIBS/libsfera_docs.so" -C "$DOCS_STAGE" docs lessons примеры
+tar -cf "$LIBS/libsfera_docs.so" -C "$DOCS_STAGE" документация уроки примеры
 
 echo "4/8  Компилирую Java-обвязку SDL..."
 rm -rf "$W/classes" "$W/dex"; mkdir -p "$W/classes" "$W/dex"
 javac --release 8 -nowarn -cp "$ANDROID_JAR" -d "$W/classes" \
     $(find "$W/SDL/android-project/app/src/main/java" -name '*.java') \
-    инструменты/android/apk/PanelActivity.java инструменты/android/apk/NetBridge.java \
-    инструменты/android/apk/ApkProvider.java 2>&1 | grep -v '^Note:\|warning' || true
+    инструменты/андроид/apk/PanelActivity.java инструменты/андроид/apk/NetBridge.java \
+    инструменты/андроид/apk/ApkProvider.java 2>&1 | grep -v '^Note:\|warning' || true
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 21 --output "$W/dex" $(find "$W/classes" -name '*.class')
 
 echo "5/8  Собираю APK..."
 rm -f "$W/res.zip"
-"$BT/aapt2" compile --dir инструменты/android/apk/res -o "$W/res.zip"
-"$BT/aapt2" link -o "$W/base.apk" "$W/res.zip" -I "$ANDROID_JAR" --manifest инструменты/android/apk/AndroidManifest.xml \
+"$BT/aapt2" compile --dir инструменты/андроид/apk/res -o "$W/res.zip"
+"$BT/aapt2" link -o "$W/base.apk" "$W/res.zip" -I "$ANDROID_JAR" --manifest инструменты/андроид/apk/AndroidManifest.xml \
     --min-sdk-version 21 --target-sdk-version 28 --version-code "$CODE" --version-name "$VERSION"
 python3 - "$W" "$LIBS" "$FONT" "$MONO" <<'PY'
 import sys, glob, os, zipfile

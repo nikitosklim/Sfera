@@ -77,10 +77,10 @@ Copy-Item (Join-Path $Корень "инструменты\иконки\Sfera.ic
 
 # pthread_win.o — рантайм потоков, без него не слинкуется ни одна программа.
 $Pthread = Join-Path $ЛокальнаяСфера "lib\sfera\pthread_win.o"
-if (-not (Test-Path $Pthread)) { $Pthread = Join-Path $Корень "рантайм_windows\pthread_win.o" }
+if (-not (Test-Path $Pthread)) { $Pthread = Join-Path $Корень "рантайм_виндовс\pthread_win.o" }
 if (-not (Test-Path $Pthread)) {
     $Pthread = Join-Path $Выход "pthread_win.o"
-    & clang -c (Join-Path $Корень "рантайм_windows\pthread_win.c") -o $Pthread
+    & clang -c (Join-Path $Корень "рантайм_виндовс\pthread_win.c") -o $Pthread
     if ($LASTEXITCODE -ne 0) { Остановить "не удалось собрать pthread_win.o (нужен clang)" }
 }
 Copy-Item $Pthread (Join-Path $Папка "lib\sfera\pthread_win.o")

@@ -2,7 +2,7 @@
 # Выкладка сайта на сервер. Запускать НА СЕРВЕРЕ от root (или через sudo):
 #   sh deploy-server.sh sfera-site-linux.tar.gz [порт]
 # Первый раз ставит сервис и разворачивает сайт в /opt/sfera, дальше —
-# обновляет файлы сайта, не трогая загрузки (downloads/) и токен.
+# обновляет файлы сайта, не трогая загрузки (загрузки/) и токен.
 set -e
 ARCH="$1"; PORT="${2:-8080}"
 [ -f "$ARCH" ] || { echo "Использование: sh deploy-server.sh архив.tar.gz [порт]"; exit 1; }
@@ -13,7 +13,8 @@ id sfera >/dev/null 2>&1 || useradd -r -m sfera
 mkdir -p /opt/sfera
 # Сохраняем загрузки и токен при обновлении.
 KEEP=/tmp/sfera-keep.$$; mkdir -p "$KEEP"
-[ -d /opt/sfera/сайт/downloads ] && cp -a /opt/sfera/сайт/downloads "$KEEP/"
+[ -d /opt/sfera/сайт/загрузки ] && cp -a /opt/sfera/сайт/загрузки "$KEEP/загрузки"
+[ -d /opt/sfera/сайт/downloads ] && cp -a /opt/sfera/сайт/downloads "$KEEP/загрузки"
 [ -f /opt/sfera/сайт/admin-token.txt ] && cp -a /opt/sfera/сайт/admin-token.txt "$KEEP/"
 # Данные сайта (журналы посещений и статистики и т. д.) лежат в данные/.
 [ -d /opt/sfera/сайт/данные ] && cp -a /opt/sfera/сайт/данные "$KEEP/"
@@ -23,7 +24,8 @@ for f in visits.log access.log; do
   [ -f /opt/sfera/сайт/$f ] && [ ! -f "$KEEP/данные/$f" ] && cp -a /opt/sfera/сайт/$f "$KEEP/данные/$f"
 done
 tar -xzf "$ARCH" -C /opt/sfera
-[ -d "$KEEP/downloads" ] && cp -a "$KEEP/downloads/." /opt/sfera/сайт/downloads/
+mkdir -p /opt/sfera/сайт/загрузки
+[ -d "$KEEP/загрузки" ] && cp -a "$KEEP/загрузки/." /opt/sfera/сайт/загрузки/
 [ -f "$KEEP/admin-token.txt" ] && cp -a "$KEEP/admin-token.txt" /opt/sfera/сайт/
 mkdir -p /opt/sfera/сайт/данные && cp -a "$KEEP/данные/." /opt/sfera/сайт/данные/
 rm -rf "$KEEP"

@@ -132,26 +132,26 @@ if __name__ == '__main__':
     упаковать_ico(ico, os.path.join(корень, 'инструменты/иконки/Sfera.ico'))
     # Linux и окно SDL
     for n in (16, 24, 32, 48, 64, 128, 256, 512):
-        в(f'инструменты/иконки/linux/{n}x{n}.png', f'small-{n}.png' if n <= 32 else f'flat-{n}.png')
+        в(f'инструменты/иконки/линукс/{n}x{n}.png', f'small-{n}.png' if n <= 32 else f'flat-{n}.png')
     Image.open(T('flat-64.png')).save(os.path.join(корень, 'инструменты/иконки/окно.png'))
     # иконка окна SDL (Linux/Windows): BMP с альфа-каналом, лежит рядом с панелью
     import subprocess
     subprocess.run(['convert', os.path.join(корень, 'инструменты/иконки/окно.png'), '-define', 'bmp:format=bmp4',
                     os.path.join(корень, 'инструменты/иконки/окно.bmp')], check=True)
     # сайт
-    open(os.path.join(корень, 'сайт/static/logo.svg'), 'w').write(svg('small'))
+    open(os.path.join(корень, 'сайт/статика/logo.svg'), 'w').write(svg('small'))
     ф = lambda n: f'small-{n}.png' if n <= 32 else f'flat-{n}.png'
-    упаковать_ico({16: T('small-16.png'), 32: T('small-32.png'), 48: T('small-48.png'), 64: T('flat-64.png')}, os.path.join(корень, 'сайт/static/favicon.ico'))
-    в('сайт/static/apple-touch-icon.png', 'sq-180.png')
-    в('сайт/static/icon-192.png', 'flat-192.png'); в('сайт/static/icon-512.png', 'flat-512.png'); в('сайт/static/logo.png', 'flat-64.png')
+    упаковать_ico({16: T('small-16.png'), 32: T('small-32.png'), 48: T('small-48.png'), 64: T('flat-64.png')}, os.path.join(корень, 'сайт/статика/favicon.ico'))
+    в('сайт/статика/apple-touch-icon.png', 'sq-180.png')
+    в('сайт/статика/icon-192.png', 'flat-192.png'); в('сайт/статика/icon-512.png', 'flat-512.png'); в('сайт/статика/logo.png', 'flat-64.png')
     в('инструменты/sfera-vscode/images/icon.png', 'flat-128.png')
     # Android: обычные (старые системы), круглые и «адаптивные» (Android 8+)
     for имя, d in (('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)):
-        в(f'инструменты/android/apk/res/mipmap-{имя}/ic_launcher.png', f'leg-{d}.png')
-        в(f'инструменты/android/apk/res/mipmap-{имя}/ic_launcher_round.png', f'round-{d}.png')
+        в(f'инструменты/андроид/apk/res/mipmap-{имя}/ic_launcher.png', f'leg-{d}.png')
+        в(f'инструменты/андроид/apk/res/mipmap-{имя}/ic_launcher_round.png', f'round-{d}.png')
     for имя, d in (('mdpi', 108), ('hdpi', 162), ('xhdpi', 216), ('xxhdpi', 324), ('xxxhdpi', 432)):
-        в(f'инструменты/android/apk/res/mipmap-{имя}/ic_launcher_foreground.png', f'fg-{d}.png')
-        в(f'инструменты/android/apk/res/mipmap-{имя}/ic_launcher_background.png', f'bg-{d}.png')
+        в(f'инструменты/андроид/apk/res/mipmap-{имя}/ic_launcher_foreground.png', f'fg-{d}.png')
+        в(f'инструменты/андроид/apk/res/mipmap-{имя}/ic_launcher_background.png', f'bg-{d}.png')
     адаптивная = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background"/>
@@ -159,6 +159,6 @@ if __name__ == '__main__':
 </adaptive-icon>
 """
     for имя in ('ic_launcher', 'ic_launcher_round'):
-        путь = os.path.join(корень, f'инструменты/android/apk/res/mipmap-anydpi-v26/{имя}.xml')
+        путь = os.path.join(корень, f'инструменты/андроид/apk/res/mipmap-anydpi-v26/{имя}.xml')
         os.makedirs(os.path.dirname(путь), exist_ok=True); open(путь, 'w').write(адаптивная)
     print('Готово')

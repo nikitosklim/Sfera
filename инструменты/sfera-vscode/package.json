@@ -101,7 +101,7 @@
   "scripts": {
     "vscode:prepublish": "node scripts/prepare-stdlib.js",
     "prepare-stdlib": "node scripts/prepare-stdlib.js",
-    "test": "node scripts/prepare-stdlib.js && node tests/движок.test.js && node tests/расширение.test.js",
+    "test": "node scripts/prepare-stdlib.js && node тесты/движок.test.js && node тесты/расширение.test.js",
     "package": "vsce package"
   }
 }

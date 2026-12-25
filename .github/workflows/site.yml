@@ -39,7 +39,7 @@ jobs:
       - name: Архив
         run: |
           mkdir -p релиз
-          tar -czf релиз/sfera-site-linux.tar.gz --exclude='сайт/downloads/*.zip' --exclude='сайт/admin-token.txt' сайт
+          tar -czf релиз/sfera-site-linux.tar.gz --exclude='сайт/загрузки/*.zip' --exclude='сайт/admin-token.txt' сайт
           ls -la релиз
       - uses: actions/upload-artifact@v4
         with:

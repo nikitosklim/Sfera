@@ -624,6 +624,9 @@ pub struct Кодогенератор<'ctx> {
     /// `None`, если компилятор запущен без флага отладки — в этом случае
     /// весь код, работающий с этим полем, просто ничего не делает.
     отладка: Option<ОтладочнаяИнформация<'ctx>>,
+    /// На Windows аргументы командной строки читаются из UTF-16, а не из
+    /// кодировки консоли. Включается до генерации main.
+    аргументы_utf8_windows: bool,
     /// Уже построенные описания структур для отладчика.
     отладочные_структуры: HashMap<String, inkwell::debug_info::DIType<'ctx>>,
     /// Структуры, чьё описание сейчас строится: так поле, ссылающееся
@@ -792,6 +795,7 @@ impl<'ctx> Кодогенератор<'ctx> {
             внешние_алиасы: внешние_алиасы.clone(),
             слабые_поля: слабые_поля.clone(),
             отладка,
+            аргументы_utf8_windows: false,
             отладочные_структуры: HashMap::new(),
             отладочные_структуры_в_работе: std::collections::HashSet::new(),
         };
@@ -1670,7 +1674,7 @@ impl<'ctx> Кодогенератор<'ctx> {
         self.модуль.add_function("system", тип_system, None);
 
         // Каталоги и прямой запуск программ. На Unix это обычные функции
-        // libc; на Windows — обёртки из рантайм_windows/pthread_win.c,
+        // libc; на Windows — обёртки из рантайм_виндовс/pthread_win.c,
         // работающие с UTF-16 и CreateProcessW.
         let указатель_на_текст = текст_указатель.ptr_type(inkwell::AddressSpace::default());
         if cfg!(target_os = "windows") {
@@ -2363,12 +2367,31 @@ impl<'ctx> Кодогенератор<'ctx> {
             .модуль
             .get_global("глобальный_argv")
             .ok_or_else(|| ошибка("внутренняя ошибка: глобальный_argv не была объявлена"))?;
-        self.билдер
-            .build_store(глобальный_argc.as_pointer_value(), параметр_argc)
-            .map_err(|e| ошибка(format!("ошибка сохранения argc: {:?}", e)))?;
-        self.билдер
-            .build_store(глобальный_argv.as_pointer_value(), параметр_argv)
-            .map_err(|e| ошибка(format!("ошибка сохранения argv: {:?}", e)))?;
+        if self.аргументы_utf8_windows {
+            // Командная строка Windows приходит в UTF-16. Берём её целиком,
+            // чтобы кириллица в аргументах не превращалась в знаки вопроса.
+            let тип_заполнения = self.контекст.void_type().fn_type(
+                &[i32_тип.ptr_type(inkwell::AddressSpace::default()).into(), указатель_на_текст_указатель.ptr_type(inkwell::AddressSpace::default()).into()],
+                false,
+            );
+            let заполнить = self.модуль.get_function("sfera_сохранить_аргументы_utf8").unwrap_or_else(|| {
+                self.модуль.add_function("sfera_сохранить_аргументы_utf8", тип_заполнения, None)
+            });
+            self.билдер
+                .build_call(
+                    заполнить,
+                    &[глобальный_argc.as_pointer_value().into(), глобальный_argv.as_pointer_value().into()],
+                    "аргументы_utf8",
+                )
+                .map_err(|e| ошибка(format!("ошибка вызова чтения аргументов UTF-8: {:?}", e)))?;
+        } else {
+            self.билдер
+                .build_store(глобальный_argc.as_pointer_value(), параметр_argc)
+                .map_err(|e| ошибка(format!("ошибка сохранения argc: {:?}", e)))?;
+            self.билдер
+                .build_store(глобальный_argv.as_pointer_value(), параметр_argv)
+                .map_err(|e| ошибка(format!("ошибка сохранения argv: {:?}", e)))?;
+        }
 
         // НОВОЕ (детерминированный планировщик): инициализация глобального
         // mutex/cond эстафеты — один раз, до любого возможного
@@ -2523,10 +2546,17 @@ impl<'ctx> Кодогенератор<'ctx> {
     /// target triple) на Windows уже честно не поддерживается (см. ветку
     /// Some(тройка) ниже) — так что initialize_aarch64 на Windows тоже
     /// всегда дохлый код.
+    /// Включить чтение аргументов командной строки в UTF-8. Вызывать до
+    /// генерации программы: обёртка main тогда берёт аргументы из
+    /// CommandLineToArgvW, а не из кодировки консоли.
+    pub fn включить_аргументы_utf8_windows(&mut self) {
+        self.аргументы_utf8_windows = true;
+    }
+
     /// Нативная сборка под Windows: встроенные файловые функции работают с путями в UTF-8
     /// (кириллица в именах файлов и папок). Обычные fopen/rename в Windows понимают только
     /// ANSI-кодировку, поэтому их вызовы переименовываются в обёртки sfera_win_fopen /
-    /// sfera_win_rename из рантайм_windows/pthread_win.c (они переводят путь в UTF-16).
+    /// sfera_win_rename из рантайм_виндовс/pthread_win.c (они переводят путь в UTF-16).
     pub fn применить_имена_windows(&self) {
         for (было, стало) in [("fopen", "sfera_win_fopen"), ("rename", "sfera_win_rename")] {
             if let Some(ф) = self.модуль.get_function(было) {
@@ -10934,7 +10964,7 @@ impl<'ctx> Кодогенератор<'ctx> {
     /// Генерирует `файлы_в_папке(путь) -> результат из Список из текст`.
     /// Возвращает имена непосредственных файлов и папок (без «.» и «..»).
     /// На Unix используется opendir/readdir, на Windows — UTF-8/UTF-16
-    /// обёртки из рантайм_windows/pthread_win.c вокруг FindFirstFileW.
+    /// обёртки из рантайм_виндовс/pthread_win.c вокруг FindFirstFileW.
     fn сгенерировать_файлы_в_папке(&mut self, аргументы: &[Выражение]) -> Result<BasicValueEnum<'ctx>, ОшибкаКодогенерации> {
         if аргументы.len() != 1 {
             return Err(ошибка("файлы_в_папке(...) ожидает ровно один аргумент (путь к папке)"));

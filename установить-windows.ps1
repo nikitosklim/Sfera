@@ -436,7 +436,7 @@ Copy-Item (Join-Path $ПапкаПроекта "стандартная_библ�
 # НОВОЕ (найдено реальным запуском на Windows — LNK2019: unresolved external
 # symbol pthread_mutex_init/pthread_cond_init при линковке ЛЮБОЙ программы на
 # Сфере, даже простейшего "привет.код"): codegen.rs безусловно вызывает
-# pthread_* в обёртке main каждой программы (см. рантайм_windows\pthread_win.c —
+# pthread_* в обёртке main каждой программы (см. рантайм_виндовс\pthread_win.c —
 # там подробно объяснено, почему). На Linux/macOS pthread — часть системной
 # libc, но на чистом Windows такой библиотеки нет вовсе, поэтому проект несёт
 # свою маленькую Win32-реализацию и компилирует её прямо здесь, тем же clang,
@@ -444,7 +444,7 @@ Copy-Item (Join-Path $ПапкаПроекта "стандартная_библ�
 # сборке пользовательской программы.
 $ПапкаPthreadОбъектник = Join-Path $ПапкаСферы "lib\sfera"
 $PthreadОбъектник = Join-Path $ПапкаPthreadОбъектник "pthread_win.o"
-$PthreadИсходник = Join-Path $ПапкаПроекта "рантайм_windows\pthread_win.c"
+$PthreadИсходник = Join-Path $ПапкаПроекта "рантайм_виндовс\pthread_win.c"
 Написать-Шаг "Компилирую обёртку pthread для Windows (pthread_win.o)"
 if (-not (Test-Path $PthreadИсходник)) {
     Написать-Ошибку "Не найден исходник $PthreadИсходник — обёртка pthread для Windows не установлена. Программы на Сфере не будут линковаться на этой машине."

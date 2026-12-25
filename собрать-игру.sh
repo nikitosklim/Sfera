@@ -16,7 +16,7 @@ cp "$SRC" "$WORK/$NAME.код"
 ( cd "$WORK" && "$COMP" "$NAME.код" -c --целевая-платформа wasm32-wasi --wasm-хост )
 rm -rf "$OUT" && mkdir -p "$OUT"
 cp "$WORK/$NAME" "$OUT/игра.wasm"
-cp "$HERE/сайт/static/игра-хост.js" "$OUT/игра-хост.js"
+cp "$HERE/сайт/статика/игра-хост.js" "$OUT/игра-хост.js"
 cat > "$OUT/index.html" <<HTML
 <!doctype html>
 <html lang="ru">

@@ -34,7 +34,7 @@ cp примеры/привет.код "$DIR/bin/привет.код"
 cp README.md "$DIR/README.md"
 cp инструменты/иконки/окно.bmp "$DIR/Sfera-Panel.bmp"
 mkdir -p "$DIR/icons"
-cp инструменты/иконки/linux/*.png "$DIR/icons/"
+cp инструменты/иконки/линукс/*.png "$DIR/icons/"
 cp -r стандартная_библиотека "$DIR/lib/sfera/стандартная_библиотека"
 cat > "$DIR/Sfera-Panel.sh" <<'LAUNCH'
 #!/bin/sh
