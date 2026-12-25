@@ -69,6 +69,39 @@ static void __attribute__((constructor)) sfera_консоль_utf8(void) {
     atexit(sfera_вернуть_кодовые_страницы);
 }
 
+#include <shellapi.h>
+
+#ifdef _WIN32
+#pragma comment(lib, "shell32")
+#endif
+char* sfera_получить_имя_исполняемого_файла_utf8(void) {
+    int argc_w = 0;
+    // Получаем командную строку в UTF-16 и разбиваем на аргументы
+    wchar_t** argv_w = CommandLineToArgvW(GetCommandLineW(), &argc_w);
+    
+    if (!argv_w || argc_w == 0) {
+        char* пустая = (char*)malloc(1);
+        if (пустая) пустая[0] = '\0';
+        return пустая;
+    }
+    
+    // Считаем, сколько байт нужно для UTF-8 (включая нуль-терминатор)
+    int len = WideCharToMultiByte(CP_UTF8, 0, argv_w[0], -1, NULL, 0, NULL, NULL);
+    
+    char* utf8 = (char*)malloc(len > 0 ? len : 1);
+    if (utf8) {
+        if (len > 0) {
+            // Конвертируем UTF-16 -> UTF-8
+            WideCharToMultiByte(CP_UTF8, 0, argv_w[0], -1, utf8, len, NULL, NULL);
+        } else {
+            utf8[0] = '\0';
+        }
+    }
+    
+    LocalFree(argv_w);
+    return utf8;
+}
+
 typedef void *(*sfera_функция_потока)(void *);
 
 struct sfera_старт_потока {
