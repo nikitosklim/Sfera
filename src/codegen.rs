@@ -2643,13 +2643,23 @@ impl<'ctx> Кодогенератор<'ctx> {
                         тройка
                     )));
                 }
-                if cfg!(target_os = "windows") && !(тройка.starts_with("x86_64") || тройка.starts_with("i686") || тройка.starts_with("i386")) {
+                let это_x86 = тройка.starts_with("x86_64") || тройка.starts_with("i686") || тройка.starts_with("i386");
+                let это_psp = тройка.starts_with("mips");
+                if cfg!(target_os = "windows") && это_psp && !cfg!(feature = "psp") {
+                    return Err(ошибка(
+                        "эта сборка компилятора для Windows не включает процессор PSP. Нужна сборка с возможностью psp и LLVM с таргетом Mips.".to_string(),
+                    ));
+                }
+                if cfg!(target_os = "windows") && !это_x86 && !это_psp {
                     return Err(ошибка(format!(
-                        "кросс-компиляция под '{}' не поддерживается этой сборкой компилятора для Windows —                          здесь доступен только x86/x86_64, т.к. готовый пакет LLVM для Windows не включает                          остальные таргеты (см. комментарий у записать_объектный_файл в codegen.rs)",
+                        "кросс-компиляция под '{}' не поддерживается этой сборкой компилятора для Windows — здесь доступны x86/x86_64 и, в сборке psp, процессор PSP",
                         тройка
                     )));
                 }
-                if cfg!(target_os = "windows") {
+                if cfg!(target_os = "windows") && это_psp {
+                    #[cfg(feature = "psp")]
+                    Target::initialize_mips(&InitializationConfig::default());
+                } else if cfg!(target_os = "windows") {
                     Target::initialize_x86(&InitializationConfig::default());
                 } else if тройка.starts_with("riscv") {
                     #[cfg(not(any(windows, target_os = "android")))]

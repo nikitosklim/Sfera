@@ -16,6 +16,9 @@ required-features = ["llvm"]
 [features]
 default = ["llvm"]
 llvm = ["dep:inkwell", "dep:llvm-sys"]
+# Сборка компилятора, которая умеет писать объектный файл процессора PSP.
+# На Windows её нужно линковать с LLVM, где есть таргет Mips.
+psp = ["inkwell/target-mips"]
 
 [dependencies]
 # LLVM-бэкенд для генерации машинного кода.
