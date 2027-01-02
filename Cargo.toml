@@ -95,12 +95,17 @@ rand_core = { version = "0.6", features = ["getrandom"] }
 [target.'cfg(any(target_os = "android", target_os = "windows"))'.dependencies]
 llvm-sys = { version = "180.0.0", optional = true, features = ["disable-alltargets-init"] }
 
+# Скрипт сборки inkwell смотрит на систему, где идёт сборка, а не на целевую.
+# При кросс-сборке Windows с Mac он иначе требует libffi, которой у Windows LLVM нет.
+[target.'cfg(windows)'.dependencies]
+inkwell = { version = "0.5", optional = true, default-features = false, features = ["llvm18-0", "target-aarch64", "target-x86", "no-libffi-linking"] }
+
 # Таргеты RISC-V и ARM (микроконтроллеры) включаются только не на Windows и не на Android:
 # готовый пакет LLVM для Windows и наша сборка LLVM под Android (только AArch64) их не
 # содержат (см. объяснение выше), и линковка там не удалась бы
 # (undefined symbol: LLVMInitializeRISCVTargetMC).
 [target.'cfg(not(any(windows, target_os = "android")))'.dependencies]
-inkwell = { version = "0.5", optional = true, default-features = false, features = ["llvm18-0", "target-riscv", "target-arm"] }
+inkwell = { version = "0.5", optional = true, default-features = false, features = ["llvm18-0", "target-riscv", "target-arm", "target-mips", "target-powerpc", "target-hexagon"] }
 
 [profile.dev]
 opt-level = 0

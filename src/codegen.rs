@@ -741,6 +741,22 @@ impl<'ctx> Кодогенератор<'ctx> {
             модуль.set_triple(&inkwell::targets::TargetTriple::create("avr-unknown-unknown"));
             let раскладка = std::ffi::CString::new("e-P1-p:16:8-i8:8-i16:8-i32:8-i64:8-f32:8-f64:8-n8-a:8").unwrap();
             unsafe { inkwell::llvm_sys::core::LLVMSetDataLayout(модуль.as_mut_ptr(), раскладка.as_ptr()) };
+        } else if let Some(имя) = аргумент_целевой_платформы() {
+            // Раскладка данных нужна до генерации IR: у 32-битных процессоров
+            // указатель занимает 4 байта, а не 8, как на машине сборки.
+            if let Ok(цель) = разобрать_цель_процессора(&имя) {
+                let раскладка = if cfg!(target_os = "windows") {
+                    раскладка_для_windows(&цель.тройка).map(|с| с.to_string())
+                } else {
+                    раскладка_цели(&цель).ok()
+                };
+                if let Some(раскладка) = раскладка {
+                    модуль.set_triple(&inkwell::targets::TargetTriple::create(&цель.тройка));
+                    if let Ok(текст) = std::ffi::CString::new(раскладка) {
+                        unsafe { inkwell::llvm_sys::core::LLVMSetDataLayout(модуль.as_mut_ptr(), текст.as_ptr()) };
+                    }
+                }
+            }
         }
 
         let отладка = match путь_к_исходнику_для_отладки {
@@ -2645,16 +2661,17 @@ impl<'ctx> Кодогенератор<'ctx> {
                 }
                 let это_x86 = тройка.starts_with("x86_64") || тройка.starts_with("i686") || тройка.starts_with("i386");
                 let это_psp = тройка.starts_with("mips");
-                if cfg!(target_os = "windows") && это_psp && !cfg!(feature = "psp") {
-                    return Err(ошибка(
-                        "эта сборка компилятора для Windows не включает процессор PSP. Нужна сборка с возможностью psp и LLVM с таргетом Mips.".to_string(),
-                    ));
+                let это_эльбрус = тройка.starts_with("e2k");
+                if это_эльбрус {
+                    return собрать_объект_эльбруса(путь);
                 }
-                if cfg!(target_os = "windows") && !это_x86 && !это_psp {
-                    return Err(ошибка(format!(
-                        "кросс-компиляция под '{}' не поддерживается этой сборкой компилятора для Windows — здесь доступны x86/x86_64 и, в сборке psp, процессор PSP",
-                        тройка
-                    )));
+                // Обычный LLVM для Windows содержит только x86. Объект другого
+                // процессора LLVM тогда собирает внешний clang 18.
+                if cfg!(target_os = "windows") && !это_x86 && !(cfg!(feature = "psp") && это_psp) {
+                    #[cfg(target_os = "windows")]
+                    {
+                        return собрать_объект_через_clang(путь, тройка);
+                    }
                 }
                 if cfg!(target_os = "windows") && это_psp {
                     #[cfg(feature = "psp")]
@@ -2675,20 +2692,18 @@ impl<'ctx> Кодогенератор<'ctx> {
                 // Для микроконтроллеров берём разумный набор команд: умножение,
                 // деление, атомарные операции и (где есть) дробные числа в железе —
                 // иначе LLVM потребует библиотеку программной эмуляции, которой нет.
-                let (процессор, возможности) = if тройка.starts_with("riscv64") {
-                    ("generic-rv64", "+m,+a,+f,+d,+c")
-                } else if тройка.starts_with("riscv32") {
-                    ("generic-rv32", "+m,+a,+c")
-                } else if let Some(п) = avr_цель() {
-                    (Box::leak(п.into_boxed_str()) as &str, "")
-                } else if тройка.starts_with("thumbv7em") {
-                    // Cortex-M7: дробные числа (в том числе двойной точности) считает сам процессор
-                    ("cortex-m7", "+fp-armv8d16")
+                let цель = разобрать_цель_процессора(тройка).unwrap_or_else(|_| ЦельПроцессора {
+                    тройка: тройка.to_string(),
+                    процессор: "generic".to_string(),
+                    возможности: String::new(),
+                });
+                let (процессор, возможности) = if let Some(п) = avr_цель() {
+                    (п, String::new())
                 } else {
-                    ("generic", "")
+                    (цель.процессор, цель.возможности)
                 };
-                let тройка = if цель_avr() { "avr-unknown-unknown" } else { тройка };
-                (inkwell::targets::TargetTriple::create(тройка), процессор.to_string(), возможности.to_string())
+                let тройка = if цель_avr() { "avr-unknown-unknown".to_string() } else { цель.тройка };
+                (inkwell::targets::TargetTriple::create(&тройка), процессор, возможности)
             }
             None => {
                 if cfg!(target_os = "windows") {
@@ -17851,6 +17866,162 @@ mod windows_отсутствующие_llvm_символы {
     pub extern "C" fn LLVMInitializeAArch64Disassembler() {}
 }
 
+/// Раскладка LLVM 18 для процессоров, которых нет в Windows-пакете LLVM.
+/// Числа сняты с той же LLVM 18.1.8, которой пользуется сборка на Mac.
+fn раскладка_для_windows(тройка: &str) -> Option<&'static str> {
+    if тройка.starts_with("x86_64") {
+        Some("e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128")
+    } else if тройка.starts_with("i686") || тройка.starts_with("i386") {
+        Some("e-m:e-p:32:32-p270:32:32-p271:32:32-p272:64:64-i128:128-f64:32:64-f80:32-n8:16:32-S128")
+    } else if тройка.starts_with("mips64el") {
+        Some("e-m:e-i8:8:32-i16:16:32-i64:64-n32:64-S128")
+    } else if тройка.starts_with("mips64") {
+        Some("E-m:e-i8:8:32-i16:16:32-i64:64-n32:64-S128")
+    } else if тройка.starts_with("mipsel") {
+        Some("e-m:m-p:32:32-i8:8:32-i16:16:32-i64:64-n32-S64")
+    } else if тройка.starts_with("mips") {
+        Some("E-m:m-p:32:32-i8:8:32-i16:16:32-i64:64-n32-S64")
+    } else if тройка.starts_with("powerpc64le") {
+        Some("e-m:e-Fn32-i64:64-n32:64-S128-v256:256:256-v512:512:512")
+    } else if тройка.starts_with("powerpc64") {
+        Some("E-m:e-Fi64-i64:64-n32:64-S128-v256:256:256-v512:512:512")
+    } else if тройка.starts_with("powerpc") {
+        Some("E-m:e-p:32:32-Fn32-i64:64-n32")
+    } else if тройка.starts_with("riscv64") {
+        Some("e-m:e-p:64:64-i64:64-i128:128-n32:64-S128")
+    } else if тройка.starts_with("riscv32") {
+        Some("e-m:e-p:32:32-i64:64-n32-S128")
+    } else if тройка.starts_with("aarch64") {
+        Some("e-m:e-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128")
+    } else if тройка.starts_with("arm") || тройка.starts_with("thumb") {
+        Some("e-m:e-p:32:32-Fi8-i64:64-v128:64:128-a:0:32-n32-S64")
+    } else if тройка.starts_with("hexagon") {
+        Some("e-m:e-p:32:32:32-a:0-n16:32-i64:64:64-i32:32:32-i16:16:16-i1:8:8-f32:32:32-f64:64:64-v32:32:32-v64:64:64-v512:512:512-v1024:1024:1024-v2048:2048:2048")
+    } else {
+        None
+    }
+}
+
+/// На Windows объект чужого процессора пишет clang 18 из уже записанного .ll.
+#[cfg(target_os = "windows")]
+fn собрать_объект_через_clang(путь_объекта: &std::path::Path, тройка: &str) -> Result<(), ОшибкаКодогенерации> {
+    let путь_ir = путь_объекта.with_extension("ll");
+    if !путь_ir.exists() {
+        return Err(ошибка(format!(
+            "нет файла {} — его пишет компилятор перед сборкой объекта",
+            путь_ir.display()
+        )));
+    }
+    let clang = найти_clang_windows();
+    let mut команда = std::process::Command::new(&clang);
+    команда.arg("-target").arg(тройка);
+    if тройка.starts_with("mips64") {
+        команда.args(["-mabi=64", "-mno-abicalls", "-fno-pic"]);
+    } else if тройка.starts_with("mips") {
+        команда.args(["-march=mips32", "-mabi=32", "-mno-abicalls", "-fno-pic", "-G0"]);
+    } else if тройка.starts_with("riscv32") {
+        команда.args(["-march=rv32imac", "-mabi=ilp32"]);
+    } else if тройка.starts_with("riscv64") {
+        команда.args(["-march=rv64gc", "-mabi=lp64d"]);
+    } else if тройка.starts_with("hexagon") {
+        команда.arg("-mcpu=hexagonv60");
+    }
+    let вывод = команда
+        .args(["-ffreestanding", "-c", "-x", "ir"])
+        .arg(&путь_ir)
+        .arg("-o")
+        .arg(путь_объекта)
+        .output()
+        .map_err(|e| ошибка(format!(
+            "не удалось запустить {}: {}. Нужен clang 18 из официального LLVM 18.1.8 для Windows",
+            clang.display(), e
+        )))?;
+    if !вывод.status.success() {
+        let текст = String::from_utf8_lossy(&вывод.stderr);
+        return Err(ошибка(format!(
+            "clang не собрал объект для {}:\n{}",
+            тройка,
+            текст.trim()
+        )));
+    }
+    Ok(())
+}
+
+/// Эльбрус: LLVM 18 не содержит e2k. Объект пишет комплект МЦСТ, если он есть.
+fn собрать_объект_эльбруса(путь_объекта: &std::path::Path) -> Result<(), ОшибкаКодогенерации> {
+    let путь_ir = путь_объекта.with_extension("ll");
+    if !путь_ir.exists() {
+        return Err(ошибка(format!(
+            "нет файла {} — его пишет компилятор перед сборкой объекта",
+            путь_ir.display()
+        )));
+    }
+    let Some(компилятор) = найти_компилятор_эльбруса() else {
+        return Err(ошибка(
+            "для Эльбруса нужен комплект МЦСТ: программа clang-e2k или путь в переменной SFERA_ELBRUS. Файл LLVM IR уже записан рядом с исходником".to_string(),
+        ));
+    };
+    let вывод = std::process::Command::new(&компилятор)
+        .args(["-target", "e2k", "-c", "-x", "ir"])
+        .arg(&путь_ir)
+        .arg("-o")
+        .arg(путь_объекта)
+        .output()
+        .map_err(|e| ошибка(format!("не удалось запустить {}: {}", компилятор.display(), e)))?;
+    if !вывод.status.success() {
+        let текст = String::from_utf8_lossy(&вывод.stderr);
+        return Err(ошибка(format!(
+            "компилятор Эльбруса не собрал объект:\n{}",
+            текст.trim()
+        )));
+    }
+    Ok(())
+}
+
+fn найти_компилятор_эльбруса() -> Option<std::path::PathBuf> {
+    if let Ok(явный) = std::env::var("SFERA_ELBRUS") {
+        let путь = std::path::PathBuf::from(явный);
+        if путь.exists() {
+            return Some(путь);
+        }
+    }
+    for имя in ["clang-e2k", "lcc"] {
+        if std::process::Command::new(имя).arg("--version").output().is_ok() {
+            return Some(std::path::PathBuf::from(имя));
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "windows")]
+fn найти_clang_windows() -> std::path::PathBuf {
+    if let Ok(явный) = std::env::var("SFERA_CLANG") {
+        let путь = std::path::PathBuf::from(явный);
+        if путь.exists() {
+            return путь;
+        }
+    }
+    if let Ok(исполняемый) = std::env::current_exe() {
+        if let Some(папка) = исполняемый.parent() {
+            for хвост in ["clang.exe", "clang\\clang.exe", "clang\\bin\\clang.exe"] {
+                let путь = папка.join(хвост);
+                if путь.exists() {
+                    return путь;
+                }
+            }
+        }
+    }
+    if let Ok(локальная) = std::env::var("LOCALAPPDATA") {
+        for хвост in ["Сфера\\Clang-mips\\bin\\clang.exe", "Сфера\\Clang\\bin\\clang.exe"] {
+            let путь = std::path::PathBuf::from(&локальная).join(хвост);
+            if путь.exists() {
+                return путь;
+            }
+        }
+    }
+    std::path::PathBuf::from("clang")
+}
+
 fn тип_ast_беззнаковый(тип: &Тип) -> bool {
     matches!(тип, Тип::Беззнак8 | Тип::Беззнак16 | Тип::Беззнак32 | Тип::Беззнак64)
 }
@@ -17919,4 +18090,103 @@ pub fn avr_цель() -> Option<String> {
 
 pub fn сборка_без_операционной_системы() -> bool {
     std::env::args().any(|а| а == "--без-ос" || а == "--автономно")
+}
+
+/// Цель процессора: полная тройка LLVM и набор команд.
+pub struct ЦельПроцессора {
+    pub тройка: String,
+    pub процессор: String,
+    pub возможности: String,
+}
+
+fn цель(тройка: &str, процессор: &str, возможности: &str) -> ЦельПроцессора {
+    ЦельПроцессора {
+        тройка: тройка.to_string(),
+        процессор: процессор.to_string(),
+        возможности: возможности.to_string(),
+    }
+}
+
+fn аргумент_целевой_платформы() -> Option<String> {
+    let аргументы: Vec<String> = std::env::args().collect();
+    let позиция = аргументы.iter().position(|а| а == "--целевая-платформа")?;
+    аргументы.get(позиция + 1).cloned()
+}
+
+/// Короткое имя процессора или готовая тройка LLVM.
+/// `mips32` и `psp` — это mipsel, порядок байт как у PSP.
+pub fn разобрать_цель_процессора(имя: &str) -> Result<ЦельПроцессора, String> {
+    let имя = имя.trim();
+    let нижний = имя.to_ascii_lowercase();
+    match нижний.as_str() {
+        "эльбрус" | "elbrus" | "e2k" => Ok(цель("e2k-unknown-linux-gnu", "generic", "")),
+        "epic" | "ia64" | "itanium" => Err(
+            "процессор Itanium (EPIC, ia64) отложен: в LLVM 18 его нет, а поддержка в GCC для этой задачи не подключена".to_string(),
+        ),
+        "mips32" | "psp" | "mipsel" => Ok(цель("mipsel-unknown-elf", "mips32", "")),
+        "mips" | "mips32eb" | "mipseb" => Ok(цель("mips-unknown-elf", "mips32", "")),
+        "mips64" => Ok(цель("mips64-unknown-elf", "generic", "")),
+        "mips64el" => Ok(цель("mips64el-unknown-elf", "generic", "")),
+        "powerpc" | "ppc" | "ppc32" => Ok(цель("powerpc-unknown-linux-gnu", "generic", "")),
+        "powerpc64" | "ppc64" => Ok(цель("powerpc64-unknown-linux-gnu", "generic", "")),
+        "powerpc64le" | "ppc64le" => Ok(цель("powerpc64le-unknown-linux-gnu", "generic", "")),
+        "riscv32" => Ok(цель("riscv32-unknown-elf", "generic-rv32", "+m,+a,+c")),
+        "riscv64" => Ok(цель("riscv64-unknown-elf", "generic-rv64", "+m,+a,+f,+d,+c")),
+        "arm" => Ok(цель("armv7-unknown-linux-gnueabihf", "generic", "")),
+        "aarch64" | "arm64" => Ok(цель("aarch64-unknown-linux-gnu", "generic", "")),
+        "x86" | "i686" | "i386" => Ok(цель("i686-unknown-linux-gnu", "generic", "")),
+        "x86_64" | "x64" => Ok(цель("x86_64-unknown-linux-gnu", "generic", "")),
+        "hexagon" | "vliw" => Ok(цель("hexagon-unknown-elf", "hexagonv60", "")),
+        _ if имя.starts_with("avr") => Ok(цель(имя, "generic", "")),
+        _ if имя.starts_with("e2k") => Ok(цель(имя, "generic", "")),
+        _ if имя.contains('-') => Ok(цель_из_тройки(имя)),
+        _ => Err(format!(
+            "неизвестный процессор '{}'. Доступны: mips32, mips, powerpc, powerpc64, riscv32, riscv64, arm, aarch64, x86, x86_64, hexagon",
+            имя
+        )),
+    }
+}
+
+fn цель_из_тройки(тройка: &str) -> ЦельПроцессора {
+    if тройка.starts_with("riscv64") {
+        цель(тройка, "generic-rv64", "+m,+a,+f,+d,+c")
+    } else if тройка.starts_with("riscv32") {
+        цель(тройка, "generic-rv32", "+m,+a,+c")
+    } else if тройка.starts_with("thumbv7em") {
+        // Cortex-M7: дробные числа считает сам процессор
+        цель(тройка, "cortex-m7", "+fp-armv8d16")
+    } else if тройка.starts_with("mips64") {
+        цель(тройка, "generic", "")
+    } else if тройка.starts_with("mips") {
+        цель(тройка, "mips32", "")
+    } else if тройка.starts_with("hexagon") {
+        цель(тройка, "hexagonv60", "")
+    } else {
+        цель(тройка, "generic", "")
+    }
+}
+
+fn раскладка_цели(цель: &ЦельПроцессора) -> Result<String, String> {
+    use inkwell::targets::{CodeModel, InitializationConfig, RelocMode, Target, TargetTriple};
+    if cfg!(target_os = "windows") {
+        Target::initialize_x86(&InitializationConfig::default());
+    } else if cfg!(target_os = "android") {
+        Target::initialize_aarch64(&InitializationConfig::default());
+    } else {
+        Target::initialize_all(&InitializationConfig::default());
+    }
+    let triple = TargetTriple::create(&цель.тройка);
+    let target = Target::from_triple(&triple).map_err(|e| format!("{:?}", e))?;
+    let машина = target
+        .create_target_machine(
+            &triple,
+            &цель.процессор,
+            &цель.возможности,
+            inkwell::OptimizationLevel::None,
+            RelocMode::Default,
+            if цель.тройка.starts_with("riscv64") { CodeModel::Medium } else { CodeModel::Default },
+        )
+        .ok_or_else(|| format!("нет TargetMachine для {}", цель.тройка))?;
+    let раскладка = машина.get_target_data().get_data_layout();
+    Ok(раскладка.as_str().to_string_lossy().into_owned())
 }
